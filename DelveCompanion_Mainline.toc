@@ -1,5 +1,5 @@
-## Interface: 120105
-## Version: v2026.11.2
+## Interface: 120107,120105
+## Version: v2026.11.3
 
 ## Title: Delve Companion
 ## Author: FunDeliveryGames

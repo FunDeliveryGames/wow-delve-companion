@@ -1,5 +1,9 @@
 # Change Log
 
+## [2026.11.3] - 29 November 2026
+- **QoL**: Add a toggle to enable Auto Enter Labyrinth Chambers feature. It's displayed in the corresponding prompt window.
+- Update localization.
+
 ## [2026.11.2] - 15 November 2026
 - **The Labyrinth**: Add a new option to auto enter chambers when the corresponding prompt is shown.
     - It's **__disabled__** by default. It can be toggled in the addon options.
