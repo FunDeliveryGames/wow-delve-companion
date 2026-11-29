@@ -1,5 +1,8 @@
 # Change Log
 
+## [2026.11.4] - 29 November 2026
+- Fixed Logger error.
+
 ## [2026.11.3] - 29 November 2026
 - **QoL**: Add a toggle to enable Auto Enter Labyrinth Chambers feature. It's displayed in the corresponding prompt window.
 - Update localization.
