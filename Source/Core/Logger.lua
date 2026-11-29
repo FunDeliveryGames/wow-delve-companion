@@ -3,7 +3,7 @@ local addonName, AddonTbl = ...
 ---@type DelveCompanion
 local DelveCompanion = AddonTbl.DelveCompanion
 ---@type Config
-local Config = DelveCompanion.Config
+local Config = {} -- Config loaded later, so cannot assign it here.
 ---@type DelveCompanionAccountData
 local AccSaveData = DelveCompanionAccountData
 
@@ -59,6 +59,7 @@ end
 
 ---@param self Logger
 function Logger:Init()
+    Config = DelveCompanion.Config
     logsEnabled = AccSaveData ~= nil and AccSaveData.logsEnabled
         or Config.DEFAULT_ACCOUNT_DATA.logsEnabled
 
