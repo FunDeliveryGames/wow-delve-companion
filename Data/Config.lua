@@ -162,8 +162,12 @@ Config.DELVE_SEASON_FACTION_IDS = {
     }
 }
 
---- TBD whether it's needed.
--- factionID = 2836, -- The Labyrinth of Kindo'jan
+---@type table<number, number[]> List of [Faction IDs](https://wago.tools/db2/Faction) of Labyrinths. Grouped by LE_EXPANSION enum.
+Config.DELVE_LABYRINTH_FACTION_IDS = {
+    [LE_EXPANSION_MIDNIGHT] = {
+        2836 --  The Labyrinth of Kindo'jan
+    }
+}
 
 --#region Delves data
 

@@ -26,7 +26,6 @@ local LDB_NAME = addonName .. "_LDBIcon"
 local DelveCompanionMinimapIcon = {}
 DelveCompanion.MinimapIcon = DelveCompanionMinimapIcon
 
---- Initialize Delves list.
 ---@param self DelveCompanionMinimapIcon
 function DelveCompanionMinimapIcon:Init()
     -- Logger:Log("[DelveCompanionMinimapIcon] Init started...")

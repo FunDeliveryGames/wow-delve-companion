@@ -83,7 +83,7 @@ local function EJ_OnShowHook()
     if DelveCompanion.UISkin:IsActive() then
         HookTabRefresh()
 
-        -- A suite may re-chain the tabs later in the same OnShow.
+        -- A UI suite may re-chain the tabs later in the same OnShow.
         RunNextFrame(EJExtension:LayoutTabs())
     end
 

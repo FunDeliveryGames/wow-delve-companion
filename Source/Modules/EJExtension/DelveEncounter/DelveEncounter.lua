@@ -123,7 +123,7 @@ function DelveEncounter:EncRewTrack_OnShowHook()
     -- Logger:Log("[DelveEncounter] EncRewTrack_OnShowHook...")
 
     -- Journeys frame is very unoptimised.
-    -- This hook is triggered switching a table with the opened Delves encounter and returning back. But in fact, the Journeys list is shown, not the actual encounter.
+    -- This hook is triggered switching a tab with the opened Delves encounter and returning back. But in fact, the Journeys list is shown, not the actual encounter.
     self:Refresh()
 end
 
