@@ -74,71 +74,87 @@ function GossipExtension:Init()
 end
 
 ---@param self GossipExtension
-function GossipExtension:ProcessEvent(eventName, arg1, ...)
+function GossipExtension:ProcessEvent(eventName, interactionType, ...)
     -- Logger:Log("[GossipExtension] Processing event: %s", eventName)
 
     if eventName == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" then
-        if arg1 ~= Enum.PlayerInteractionType.TieredEntrance or C_DelvesUI.GetTieredEntranceType() ~= Enum.TieredEntranceType.Delve then
-            return
-        end
-        -- Logger:Log("[GossipExtension] Delve Gossip shown...")
+        if interactionType == Enum.PlayerInteractionType.Gossip then
+            -- Logger:Log("[GossipExtension] Regular Gossip shown...")
+            local options = C_GossipInfo.GetOptions()
+            for _, value in ipairs(options) do
+                local optionId = value.gossipOptionID
 
-        if not self.isDiffPickerSetupDone then
-            self:SetupDiffPicker()
-        end
-
-        local delve = self:GetEntranceDelve()
-        local kinds = DelveCompanion.Definitions.DelveKind
-        local isNemesis = delve ~= nil and delve.kind == kinds.Nemesis
-        local isBountiful = false
-
-        -- Story status applies to regular Delves only.
-        -- The Bountiful key check ignores Labyrinth.
-        if delve and delve.kind == kinds.Regular then
-            isBountiful = delve.isBountiful
-
-            if DelveCompanionAccountData.displayStoryStatusInGossip then
-                self:DisplayStoryStatus(delve.storyStatus)
+                if DelveCompanionAccountData.dundunAutoSelectAbundant then
+                    if optionId == Config.AFFIX_DUNDUN_OPTION_IDS.abundant then
+                        -- Logger:Log("[GossipExtension] Select Dundun Abundant option...")
+                        C_GossipInfo.SelectOption(optionId)
+                        break
+                    elseif optionId == DelveCompanionAccountData.dundunLesserRewardOption then
+                        -- Logger:Log("[GossipExtension] Select Dundun Lesser option: `%s`.", value.name)
+                        C_GossipInfo.SelectOption(optionId)
+                    end
+                end
             end
-        end
+        elseif interactionType == Enum.PlayerInteractionType.TieredEntrance and C_DelvesUI.GetTieredEntranceType() == Enum.TieredEntranceType.Delve then
+            -- Logger:Log("[GossipExtension] Delve Entrance shown...")
 
-        self.AutoExitCheckbox:Show()
-        self.AutoExitCheckbox:SetChecked(DelveCompanionAccountData.delveAutoExitEnabled)
-
-        do
-            local cbText = string.format(Lockit.UI_DELVE_AUTO_ENTER_SELECTED_TIER,
-                DelveCompanionAccountData.delveAutoEnterTier)
-            self.AutoEnterCheckbox.Text:SetText(cbText)
-            self.AutoEnterCheckbox:SetShown(not isNemesis)
-            self.AutoEnterCheckbox:SetChecked(DelveCompanionAccountData.delveAutoEnterEnabled)
-        end
-        self:UpdateEnterButton(0)
-        self.LootInfoButton:SetShown(not isNemesis)
-
-        if DelveCompanionAccountData.delveAutoEnterEnabled then
-            local tier = DelveCompanionAccountData.delveAutoEnterTier
-            if C_DelvesUI.HasActiveDelve() then
-                tier = self:GetDelveInProgressTier()
+            if not self.isDiffPickerSetupDone then
+                self:SetupDiffPicker()
             end
 
-            if tier < 1 or tier > DelveCompanion:GetDelvesMaxTier() then
-                return
+            local delve = self:GetEntranceDelve()
+            local kinds = DelveCompanion.Definitions.DelveKind
+            local isNemesis = delve ~= nil and delve.kind == kinds.Nemesis
+            local isBountiful = false
+
+            -- Story status applies to regular Delves only.
+            -- The Bountiful key check ignores Labyrinth.
+            if delve and delve.kind == kinds.Regular then
+                isBountiful = delve.isBountiful
+
+                if DelveCompanionAccountData.displayStoryStatusInGossip then
+                    self:DisplayStoryStatus(delve.storyStatus)
+                end
             end
 
-            local canEnter = not isNemesis
-                and not DelveCompanion.ProgressTracker.isDelveInProgress
-                and not self.exitTimer
-                and self:CanAutoEnter(tier, isBountiful)
+            self.AutoExitCheckbox:Show()
+            self.AutoExitCheckbox:SetChecked(DelveCompanionAccountData.delveAutoExitEnabled)
 
-            if canEnter then
-                -- Logger:Log("[GossipExtension] Can enter Tier %d", tier)
+            do
+                local cbText = string.format(Lockit.UI_DELVE_AUTO_ENTER_SELECTED_TIER,
+                    DelveCompanionAccountData.delveAutoEnterTier)
+                self.AutoEnterCheckbox.Text:SetText(cbText)
+                self.AutoEnterCheckbox:SetShown(not isNemesis)
+                self.AutoEnterCheckbox:SetChecked(DelveCompanionAccountData.delveAutoEnterEnabled)
+            end
+            self:UpdateEnterButton(0)
+            self.LootInfoButton:SetShown(not isNemesis)
 
-                local delay = DelveCompanionAccountData.delveAutoEnterDelaySec
-                if delay > 0 then
-                    -- Logger:Log("[GossipExtension] Entering Tier %d in %d seconds.", tier, delay)
-                    self:EnterWithDelay(delay, tier)
-                else
-                    self:EnterDelve(tier)
+            if DelveCompanionAccountData.delveAutoEnterEnabled then
+                local tier = DelveCompanionAccountData.delveAutoEnterTier
+                if C_DelvesUI.HasActiveDelve() then
+                    tier = self:GetDelveInProgressTier()
+                end
+
+                if tier < 1 or tier > DelveCompanion:GetDelvesMaxTier() then
+                    return
+                end
+
+                local canEnter = not isNemesis
+                    and not DelveCompanion.ProgressTracker.isDelveInProgress
+                    and not self.exitTimer
+                    and self:CanAutoEnter(tier, isBountiful)
+
+                if canEnter then
+                    -- Logger:Log("[GossipExtension] Can enter Tier %d", tier)
+
+                    local delay = DelveCompanionAccountData.delveAutoEnterDelaySec
+                    if delay > 0 then
+                        -- Logger:Log("[GossipExtension] Entering Tier %d in %d seconds.", tier, delay)
+                        self:EnterWithDelay(delay, tier)
+                    else
+                        self:EnterDelve(tier)
+                    end
                 end
             end
         end

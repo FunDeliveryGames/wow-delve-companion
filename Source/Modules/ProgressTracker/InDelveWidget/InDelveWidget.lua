@@ -59,7 +59,7 @@ function InDelveWidget:Init()
             if not (changedVarKey == ENABLED_SAVE_KEY) then
                 return
             end
-            Logger:Log("[InDelveWidget] OnSettingChanged. Enabled: %s...", tostring(isEnabled))
+            -- Logger:Log("[InDelveWidget] OnSettingChanged. Enabled: %s...", tostring(isEnabled))
 
             owner:Refresh(true)
         end

@@ -22,13 +22,15 @@ Config.DELVES_MIN_EXPANSION = LE_EXPANSION_WAR_WITHIN
 ---@field inDelveWidgetDisplayRule InDelveWidgetDisplayRule Where [InDelveWidget](lua://InDelveWidget) is displayed.
 ---@field inDelveWidgetLayout InDelveWidgetLayout How [InDelveWidget](lua://InDelveWidget) buttons are arranged.
 ---@field inDelveWidgetPoint InDelveWidgetPoint Anchor of [InDelveWidget](lua://InDelveWidget) in custom mode.
----@field inDelveWidgetScale number Size of [InDelveWidget](lua://InDelveWidget), 1 being the default.
+---@field inDelveWidgetScale number Scale of [InDelveWidget](lua://InDelveWidget), 1 being the default.
 ---@field minimapIconEnabled boolean Whether a minimap icon is enabled.
 ---@field displayStoryStatusInGossip boolean Whether to display Story Variant status in Delves' Gossip.
 ---@field delveAutoEnterEnabled boolean Whether to enter Delves automatically once Gossip is shown.
 ---@field delveAutoEnterTier number Delve Tier to enter.
 ---@field delveAutoEnterDelaySec number A delay in seconds before entering the Delve.
 ---@field delveAutoExitEnabled boolean Whether to exit Delves automatically once prompt popup is shown.
+---@field dundunAutoSelectAbundant boolean Whether to automatically select Abundant option interacting with Dundun.
+---@field dundunLesserRewardOption number The lesser option to select interacting with Dundun. 0 means no option is selected automatically.
 ---@field labyrinthAutoEnterChambers boolean Whether to enter a chamber in a Labyrinth automatically once the prompt popup is shown.
 ---@field uiSkinEnabled boolean Whether addon frames match a supported UI suite (ElvUI, EllesmereUI). Applied on reload.
 Config.DEFAULT_ACCOUNT_DATA = {
@@ -46,6 +48,8 @@ Config.DEFAULT_ACCOUNT_DATA = {
     delveAutoEnterTier = 1,
     delveAutoEnterDelaySec = 3,
     delveAutoExitEnabled = false,
+    dundunAutoSelectAbundant = false,
+    dundunLesserRewardOption = 0,
     labyrinthAutoEnterChambers = false,
     uiSkinEnabled = false
 }
@@ -68,8 +72,8 @@ Config.DELVE_O_BOT_ITEM_CODE = 230850
 --- List of LE_EXPANSIONs Delve-O-Bot works with. Used to display the widget in the Delves tab.
 ---@type number[]
 Config.DELVE_O_BOT_EXPANSIONS = {
-    LE_EXPANSION_MIDNIGHT,
-    LE_EXPANSION_WAR_WITHIN
+    LE_EXPANSION_WAR_WITHIN,
+    LE_EXPANSION_MIDNIGHT
 }
 
 --#region TWW legacy
@@ -92,6 +96,8 @@ Config.SHARDS_FOR_KEY = 100
 Config.BOUNTIFUL_COFFER_ITEM_CODE = 254250
 --#endregion
 
+---@type number Currency ID of [Undercoin](https://www.wowhead.com/currency=2803/undercoin).
+Config.UNDERCOIN_CURRENCY_CODE = 2803
 ---@type number Currency ID of [Untainted Mana-Crystals](https://www.wowhead.com/currency=3356/untainted-mana-crystals).
 Config.MANA_CRYSTALS_CURRENCY_CODE = 3356
 
@@ -140,6 +146,24 @@ Config.AFFIX_NEMESIS_SPELL_CODE = 1270179
 ---@type number Spell ID of [Dundun](https://www.wowhead.com/spell=1299672/dundun).
 Config.AFFIX_DUNDUN_SPELL_CODE = 1299672
 
+---@class (exact) DundunLesserOptionId
+---@field abundant number Increase rewards in the Delve's Treasure Room.
+---@field none number Do not select Lesser options.
+---@field undercoin number [Undercoin](https://www.wowhead.com/currency=2803/undercoin).
+---@field voidlightMarl number [Voidlight Marl](https://www.wowhead.com/currency=3316/voidlight-marl).
+---@field valeeraExp number Valeera's Experience
+---@field decor number Housing Decor
+Config.AFFIX_DUNDUN_OPTION_IDS = {
+    abundant = 140123,
+    none = 0,
+    undercoin = 140126,
+    voidlightMarl = 140496,
+    valeeraExp = 140495,
+    decor = 140513
+}
+
+---@type number Currency ID of [Voidlight Marl](https://www.wowhead.com/currency=3316/voidlight-marl).
+Config.VOIDLIGHT_MARL_CURRENCY_CODE = 3316
 --#endregion
 
 ---@type table<number, number> Quest ID required to unlock a Companion.

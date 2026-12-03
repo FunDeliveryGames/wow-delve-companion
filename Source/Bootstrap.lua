@@ -71,15 +71,6 @@ local function OnPlayerLogin()
     -- Logger:Log("[DelveCompanion Bootstrap] OnPlayerLogin finish")
 end
 
--- EventRegistry:RegisterFrameEventAndCallback("GOSSIP_SHOW", function(payload, arg1, arg2)
---     if arg1 == "delves-difficulty-picker" then
---         -- local options = DelvesDifficultyPickerFrame:GetOptions()
---         Logger:Log("=================")
---         Logger:Log("Modifiers info:")
---         Logger:LogTable(DelvesDifficultyPickerFrame.DelveModifiersWidgetContainer.widgetFrames)
---     end
--- end)
-
 -- 1st
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
     Logger:Init()

@@ -474,6 +474,61 @@ function AddonSettings:RegisterAccountSettings(category, layout)
         Settings.CreateCheckbox(category, controlSetting, controlTooltip)
     end
 
+    -- Dundun automation
+    do
+        local controlSavedVarKey = "dundunAutoSelectAbundant"
+
+        local controlSetting = self:RegisterSetting(category, controlSavedVarKey, savedVarTbl,
+            Config.DEFAULT_ACCOUNT_DATA.dundunAutoSelectAbundant,
+            Lockit.UI_SETTING_DUNDUN_AUTO_SELECT_ABUNDANT_NAME, OnSettingChanged)
+
+        local controlTooltip = Lockit.UI_SETTING_DUNDUN_AUTO_SELECT_ABUNDANT_TOOLTIP
+        local controlInitializer = Settings.CreateCheckbox(category, controlSetting, controlTooltip)
+
+        local function IsModifiable()
+            return DelveCompanionAccountData.dundunAutoSelectAbundant
+        end
+
+        do
+            local lesserOptionSavedVarKey = "dundunLesserRewardOption"
+            local dropdownSetting = self:RegisterSetting(category, lesserOptionSavedVarKey, savedVarTbl,
+                Config.DEFAULT_ACCOUNT_DATA.dundunLesserRewardOption,
+                Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_NAME, OnSettingChanged)
+
+            local function GetDropdownOptions()
+                local undercoinInfo = C_CurrencyInfo.GetCurrencyInfo(Config.UNDERCOIN_CURRENCY_CODE)
+                local voidlightMarlInfo = C_CurrencyInfo.GetCurrencyInfo(Config.VOIDLIGHT_MARL_CURRENCY_CODE)
+
+                local container = Settings.CreateControlTextContainer()
+                container:Add(Config.AFFIX_DUNDUN_OPTION_IDS.none,
+                    Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_NONE_NAME,
+                    Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_NONE_DESCRIPTION)
+                container:Add(Config.AFFIX_DUNDUN_OPTION_IDS.undercoin,
+                    string.format(Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_UNDERCOIN_NAME, undercoinInfo.iconFileID,
+                        undercoinInfo.name),
+                    Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_UNDERCOIN_DESCRIPTION)
+                container:Add(Config.AFFIX_DUNDUN_OPTION_IDS.voidlightMarl,
+                    string.format(Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_VOIDLIGHT_MARL_NAME,
+                        voidlightMarlInfo.iconFileID, voidlightMarlInfo.name),
+                    Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_VOIDLIGHT_MARL_DESCRIPTION)
+                container:Add(Config.AFFIX_DUNDUN_OPTION_IDS.valeeraExp,
+                    Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_VALEERA_EXP_NAME,
+                    Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_VALEERA_EXP_DESCRIPTION)
+                container:Add(Config.AFFIX_DUNDUN_OPTION_IDS.decor,
+                    Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_DECOR_NAME,
+                    Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_DECOR_DESCRIPTION)
+
+                return container:GetData()
+            end
+            local dropdownTooltip = Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_TOOLTIP
+
+            local lesserOptionInitializer = Settings.CreateDropdown(category, dropdownSetting, GetDropdownOptions,
+                dropdownTooltip)
+            lesserOptionInitializer:Indent()
+            lesserOptionInitializer:SetParentInitializer(controlInitializer, IsModifiable)
+        end
+    end
+
     -- Labyrinth: Auto enter chambers
     do
         local controlSavedVarKey = "labyrinthAutoEnterChambers"
