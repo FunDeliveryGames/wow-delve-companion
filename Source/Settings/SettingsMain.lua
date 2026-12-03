@@ -194,16 +194,122 @@ function AddonSettings:RegisterSetting(category, varKey, varTbl, defaultValue, d
     return setting
 end
 
+--#region Taint-safe rows
+
+-- Addon code must not leave taint where Blizzard's Settings code reads it: Blizzard's Social page rows then get
+-- their `C_Discord.IsUserOAuthed()` calls blocked (ADDON_ACTION_FORBIDDEN), blamed on this addon. Two ways it leaks:
+-- 1. The Settings search reads every row's `searchTags` and each matched row's `parentInitializer` without a taint
+--    guard. So never call `AddSearchTags`, `SetParentInitializer` or `CreateSettingsCheckboxWithButtonInitializer`.
+-- 2. Row frames are pooled by template. Setting up an addon row leaves tainted values on its frame (e.g. the
+--    dropdown's selection text), which a Blizzard row reusing the frame reads. So never use `Settings.CreateCheckbox`,
+--    `Settings.CreateDropdown`, `Settings.CreateSlider` or `CreateSettingsListSectionHeaderInitializer`: the helpers
+--    below build the same rows from the private templates in `SettingsControlTemplates.xml`, which get their own pools.
+
+---@enum (key) RowTemplate
+local ROW_TEMPLATE = {
+    sectionHeader = "DelveCompanionSettingsListSectionHeaderTemplate",
+    checkbox = "DelveCompanionSettingsCheckboxControlTemplate",
+    checkboxWithButton = "DelveCompanionSettingsCheckboxWithButtonControlTemplate",
+    dropdown = "DelveCompanionSettingsDropdownControlTemplate",
+    slider = "DelveCompanionSettingsSliderControlTemplate",
+}
+
+--- Same as `CreateSettingsListSectionHeaderInitializer` + registration.
+---@param category table
+---@param name string
+---@return table
+local function AddSectionHeader(category, name)
+    local initializer = Settings.CreateElementInitializer(ROW_TEMPLATE.sectionHeader, { name = name })
+    Settings.RegisterInitializer(category, initializer)
+
+    return initializer
+end
+
+--- Same as `Settings.CreateCheckbox`.
+---@param category table
+---@param setting table
+---@param tooltip string|function
+---@return table
+local function AddCheckbox(category, setting, tooltip)
+    assert(setting:GetVariableType() == "boolean")
+    local initializer = Settings.CreateControlInitializer(ROW_TEMPLATE.checkbox, setting, nil, tooltip)
+    Settings.RegisterInitializer(category, initializer)
+
+    return initializer
+end
+
+--- Same as Blizzard's `CreateSettingsCheckboxWithButtonInitializer` + registration, without its `AddSearchTags(buttonText)` call.
+--- The row stays searchable by the setting name, which Blizzard tags securely.
+---@param category table
+---@param setting table
+---@param buttonText string
+---@param buttonClick function
+---@param evaluateState function|nil
+---@param clickRequiresSet boolean
+---@param tooltip string|function
+---@return table
+local function AddCheckboxWithButton(category, setting, buttonText, buttonClick, evaluateState, clickRequiresSet, tooltip)
+    local data = Settings.CreateSettingInitializerData(setting, nil, tooltip)
+    data.buttonText = buttonText
+    data.OnButtonClick = buttonClick
+    data.OnEvaluateState = evaluateState
+    data.clickRequiresSet = clickRequiresSet
+
+    local initializer = Settings.CreateSettingInitializer(ROW_TEMPLATE.checkboxWithButton, data)
+    Settings.RegisterInitializer(category, initializer)
+
+    return initializer
+end
+
+--- Same as `Settings.CreateDropdown`.
+---@param category table
+---@param setting table
+---@param options function
+---@param tooltip string|function
+---@return table
+local function AddDropdown(category, setting, options, tooltip)
+    assert(options ~= nil)
+    local initializer = Settings.CreateControlInitializer(ROW_TEMPLATE.dropdown, setting, options, tooltip)
+    Settings.RegisterInitializer(category, initializer)
+
+    return initializer
+end
+
+--- Same as `Settings.CreateSlider`.
+---@param category table
+---@param setting table
+---@param options table
+---@param tooltip string|function
+---@return table
+local function AddSlider(category, setting, options, tooltip)
+    assert(setting:GetVariableType() == "number" and options ~= nil)
+    local initializer = Settings.CreateControlInitializer(ROW_TEMPLATE.slider, setting, options, tooltip)
+    Settings.RegisterInitializer(category, initializer)
+
+    return initializer
+end
+
+--- Nest a row under a parent setting without `SetParentInitializer`.
+--- The row is indented, modifiable only while `isModifiable` returns true, and re-evaluated whenever the parent setting changes.
+---@param initializer table
+---@param parentSetting table
+---@param isModifiable function
+local function NestUnder(initializer, parentSetting, isModifiable)
+    initializer:Indent()
+    initializer:AddModifyPredicate(isModifiable)
+    initializer:AddEvaluateStateCVar(parentSetting:GetVariable())
+end
+--#endregion
+
 --- Accound-wide settings.
 ---@param self DelveCompanionSettings
 ---@param category table
----@param layout table
-function AddonSettings:RegisterAccountSettings(category, layout)
+function AddonSettings:RegisterAccountSettings(category)
     ---@type DelveCompanionAccountData
     local savedVarTbl = DelveCompanionAccountData
 
     --- Section header
-    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(Lockit.UI_SETTINGS_SECTION_TITLE_ACCOUNT))
+    AddSectionHeader(category, Lockit.UI_SETTINGS_SECTION_TITLE_ACCOUNT)
 
     -- Minimap Icon
     do
@@ -214,7 +320,7 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             Lockit.UI_SETTING_MINIMAP_ICON_NAME, OnSettingChanged)
 
         local tooltip = Lockit.UI_SETTING_MINIMAP_ICON_TOOLTIP
-        Settings.CreateCheckbox(category, setting, tooltip)
+        AddCheckbox(category, setting, tooltip)
     end
 
     -- Info Widgets on Delves tab
@@ -226,7 +332,7 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             Lockit.UI_SETTING_DELVE_PROGRESS_WIDGETS_NAME, OnSettingChanged)
 
         local tooltip = Lockit.UI_SETTING_DELVES_LIST_INFO_WIDGETS_TOOLTIP
-        Settings.CreateCheckbox(category, setting, tooltip)
+        AddCheckbox(category, setting, tooltip)
     end
 
     -- Waypoint Tracking
@@ -292,7 +398,7 @@ function AddonSettings:RegisterAccountSettings(category, layout)
                 tooltipLineMPE)
         end
 
-        Settings.CreateDropdown(category, setting, GetDropdownOptions, tooltip)
+        AddDropdown(category, setting, GetDropdownOptions, tooltip)
     end
 
     -- InDelveWidget
@@ -310,9 +416,8 @@ function AddonSettings:RegisterAccountSettings(category, layout)
         end
 
         local controlTooltip = Lockit.UI_SETTING_IN_DELVE_WIDGET_CONTROL_TOOLTIP
-        local controlInitializer = CreateSettingsCheckboxWithButtonInitializer(controlSetting,
+        AddCheckboxWithButton(category, controlSetting,
             Lockit.UI_SETTING_IN_DELVE_WIDGET_RESET_BUTTON_TEXT, ResetInDelveWiget, nil, true, controlTooltip)
-        layout:AddInitializer(controlInitializer)
 
         local function ModifyPredicate()
             return DelveCompanionAccountData.inDelveWidgetEnabled
@@ -340,10 +445,9 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             end
             local dropdownTooltip = Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_TOOLTIP
 
-            local displayRuleInitializer = Settings.CreateDropdown(category, dropdownSetting, GetDropdownOptions,
+            local displayRuleInitializer = AddDropdown(category, dropdownSetting, GetDropdownOptions,
                 dropdownTooltip)
-            displayRuleInitializer:Indent()
-            displayRuleInitializer:SetParentInitializer(controlInitializer, ModifyPredicate)
+            NestUnder(displayRuleInitializer, controlSetting, ModifyPredicate)
         end
 
         do
@@ -365,10 +469,9 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             end
             local layoutTooltip = Lockit.UI_SETTING_IN_DELVE_WIDGET_LAYOUT_TOOLTIP
 
-            local layoutInitializer = Settings.CreateDropdown(category, layoutSetting, GetDropdownOptions,
+            local layoutInitializer = AddDropdown(category, layoutSetting, GetDropdownOptions,
                 layoutTooltip)
-            layoutInitializer:Indent()
-            layoutInitializer:SetParentInitializer(controlInitializer, ModifyPredicate)
+            NestUnder(layoutInitializer, controlSetting, ModifyPredicate)
         end
 
         do
@@ -385,10 +488,9 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             end
             scaleOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, Formatter)
 
-            local scaleInitializer = Settings.CreateSlider(category, scaleSetting, scaleOptions,
+            local scaleInitializer = AddSlider(category, scaleSetting, scaleOptions,
                 Lockit.UI_SETTING_IN_DELVE_WIDGET_SCALE_TOOLTIP)
-            scaleInitializer:Indent()
-            scaleInitializer:SetParentInitializer(controlInitializer, ModifyPredicate)
+            NestUnder(scaleInitializer, controlSetting, ModifyPredicate)
         end
     end
 
@@ -401,7 +503,7 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             Lockit.UI_SETTING_STORY_STATUS_IN_GOSSIP_NAME, OnSettingChanged)
 
         local tooltip = Lockit.UI_SETTING_STORY_STATUS_IN_GOSSIP_TOOLTIP
-        Settings.CreateCheckbox(category, setting, tooltip)
+        AddCheckbox(category, setting, tooltip)
     end
 
     -- Delve Auto Enter
@@ -413,7 +515,7 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             Lockit.UI_SETTING_DELVE_AUTO_ENTER_CONTROL_NAME, OnSettingChanged)
 
         local controlTooltip = Lockit.UI_SETTING_DELVE_AUTO_ENTER_CONTROL_TOOLTIP
-        local controlInitializer = Settings.CreateCheckbox(category, controlSetting, controlTooltip)
+        AddCheckbox(category, controlSetting, controlTooltip)
 
         local function IsModifiable()
             return DelveCompanionAccountData.delveAutoEnterEnabled
@@ -432,9 +534,8 @@ function AddonSettings:RegisterAccountSettings(category, layout)
 
             local tierTooltip = Lockit.UI_SETTING_DELVE_AUTO_ENTER_TIER_TOOLTIP
 
-            local tierInitializer = Settings.CreateSlider(category, tierSetting, tierOptions, tierTooltip)
-            tierInitializer:Indent()
-            tierInitializer:SetParentInitializer(controlInitializer, IsModifiable)
+            local tierInitializer = AddSlider(category, tierSetting, tierOptions, tierTooltip)
+            NestUnder(tierInitializer, controlSetting, IsModifiable)
         end
 
         do
@@ -456,9 +557,8 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             local delayTooltip = Lockit.UI_SETTING_DELVE_AUTO_ENTER_DELAY_TOOLTIP
 
 
-            local delayInitializer = Settings.CreateSlider(category, delaySetting, delayOptions, delayTooltip)
-            delayInitializer:Indent()
-            delayInitializer:SetParentInitializer(controlInitializer, IsModifiable)
+            local delayInitializer = AddSlider(category, delaySetting, delayOptions, delayTooltip)
+            NestUnder(delayInitializer, controlSetting, IsModifiable)
         end
     end
 
@@ -471,7 +571,7 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             Lockit.UI_SETTING_DELVE_AUTO_EXIT_CONTROL_NAME, OnSettingChanged)
 
         local controlTooltip = Lockit.UI_SETTING_DELVE_AUTO_EXIT_CONTROL_TOOLTIP
-        Settings.CreateCheckbox(category, controlSetting, controlTooltip)
+        AddCheckbox(category, controlSetting, controlTooltip)
     end
 
     -- Dundun automation
@@ -483,7 +583,7 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             Lockit.UI_SETTING_DUNDUN_AUTO_SELECT_ABUNDANT_NAME, OnSettingChanged)
 
         local controlTooltip = Lockit.UI_SETTING_DUNDUN_AUTO_SELECT_ABUNDANT_TOOLTIP
-        local controlInitializer = Settings.CreateCheckbox(category, controlSetting, controlTooltip)
+        AddCheckbox(category, controlSetting, controlTooltip)
 
         local function IsModifiable()
             return DelveCompanionAccountData.dundunAutoSelectAbundant
@@ -522,10 +622,9 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             end
             local dropdownTooltip = Lockit.UI_SETTING_DUNDUN_LESSER_REWARD_OPTION_TOOLTIP
 
-            local lesserOptionInitializer = Settings.CreateDropdown(category, dropdownSetting, GetDropdownOptions,
+            local lesserOptionInitializer = AddDropdown(category, dropdownSetting, GetDropdownOptions,
                 dropdownTooltip)
-            lesserOptionInitializer:Indent()
-            lesserOptionInitializer:SetParentInitializer(controlInitializer, IsModifiable)
+            NestUnder(lesserOptionInitializer, controlSetting, IsModifiable)
         end
     end
 
@@ -538,7 +637,7 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             Lockit.UI_SETTING_LABYRINTH_AUTO_ENTER_CHAMBERS_NAME, OnSettingChanged)
 
         local controlTooltip = Lockit.UI_SETTING_LABYRINTH_AUTO_ENTER_CHAMBERS_TOOLTIP
-        Settings.CreateCheckbox(category, controlSetting, controlTooltip)
+        AddCheckbox(category, controlSetting, controlTooltip)
     end
 
     -- UI AddOns skin
@@ -579,22 +678,19 @@ function AddonSettings:RegisterAccountSettings(category, layout)
             C_UI.Reload()
         end
 
-        local initializer = CreateSettingsCheckboxWithButtonInitializer(setting,
-            _G["RELOADUI"], ReloadUI, nil, false, tooltip)
-        layout:AddInitializer(initializer)
+        AddCheckboxWithButton(category, setting, _G["RELOADUI"], ReloadUI, nil, false, tooltip)
     end
 end
 
 --- Character-wide settings.
 ---@param self DelveCompanionSettings
 ---@param category table
----@param layout table
-function AddonSettings:RegisterCharacterSettings(category, layout)
+function AddonSettings:RegisterCharacterSettings(category)
     ---@type DelveCompanionCharacterData
     local savedVarTbl = DelveCompanionCharacterData
 
     --- Section header
-    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(Lockit.UI_SETTINGS_SECTION_TITLE_CHARACTER))
+    AddSectionHeader(category, Lockit.UI_SETTINGS_SECTION_TITLE_CHARACTER)
 
     do
         local savedVarKey = "keysCapTooltipEnabled"
@@ -604,20 +700,19 @@ function AddonSettings:RegisterCharacterSettings(category, layout)
             Lockit.UI_SETTING_TOOLTIP_EXTENSION_NAME, OnSettingChanged)
 
         local tooltip = Lockit.UI_SETTING_TOOLTIP_EXTENSION_TOOLTIP
-        Settings.CreateCheckbox(category, setting, tooltip)
+        AddCheckbox(category, setting, tooltip)
     end
 end
 
 --- Character-wide settings.
 ---@param self DelveCompanionSettings
 ---@param category table
----@param layout table
-function AddonSettings:RegisterDebugSettings(category, layout)
+function AddonSettings:RegisterDebugSettings(category)
     ---@type DelveCompanionAccountData
     local savedVarTbl = DelveCompanionAccountData
 
     --- Section header
-    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(_G["BINDING_HEADER_DEBUG"]))
+    AddSectionHeader(category, _G["BINDING_HEADER_DEBUG"])
 
     do
         local savedVarKey = "logsEnabled"
@@ -627,7 +722,7 @@ function AddonSettings:RegisterDebugSettings(category, layout)
             Lockit.UI_SETTING_LOGS_NAME, OnSettingChanged)
 
         local tooltip = Lockit.UI_SETTING_LOGS_TOOLTIP
-        Settings.CreateCheckbox(category, setting, tooltip)
+        AddCheckbox(category, setting, tooltip)
     end
 end
 
@@ -645,12 +740,12 @@ function AddonSettings:Init()
     end
 
     do
-        local options, layout = Settings.RegisterVerticalLayoutSubcategory(self.rootCategory, _G["OPTIONS"])
+        local options = Settings.RegisterVerticalLayoutSubcategory(self.rootCategory, _G["OPTIONS"])
         self.optionsCategory = options
 
-        self:RegisterAccountSettings(options, layout)
-        self:RegisterCharacterSettings(options, layout)
-        self:RegisterDebugSettings(options, layout)
+        self:RegisterAccountSettings(options)
+        self:RegisterCharacterSettings(options)
+        self:RegisterDebugSettings(options)
 
         Settings.RegisterAddOnCategory(options)
     end

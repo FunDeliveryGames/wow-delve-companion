@@ -27,7 +27,7 @@ local function SetupLinkButton(self, data, tooltipText)
     self:SetTextToFit(data.name)
 
     self:SetScript("OnClick", function()
-        StaticPopup_Show(STATIC_POPUP_ADDON_LINK_ID, data.name, _, data.url)
+        StaticPopup_Show(STATIC_POPUP_ADDON_LINK_ID, data.name, nil, data.url)
     end)
     self:SetScript("OnEnter", function()
         local tooltip = GameTooltip
@@ -79,26 +79,40 @@ function DelveCompanionSettingsFrameMixin:OnShow()
     -- Logger:Log("SettingsFrame OnShow start...")
 end
 
+--- Popup frames and their edit boxes are shared with every other dialog, Blizzard's included.
+--- So the popup is configured through its definition, never with `SetScript` or setters on the shared edit box:
+--- they would stay on the frame for the next dialog that uses it, and taint it.
+---@type table<EditBox, boolean>
+local hookedEditBoxes = setmetatable({}, { __mode = "k" })
+
+--- Close the link popup after the URL is copied with Ctrl+C. It's a post-hook that ignores every other dialog.
+---@param editBox EditBox
+---@param key string
+local function OnLinkEditBoxKeyUp(editBox, key)
+    local dialog = editBox:GetParent() --[[@as table]]
+    if key == "C" and IsControlKeyDown() and dialog.which == STATIC_POPUP_ADDON_LINK_ID then
+        StaticPopup_Hide(STATIC_POPUP_ADDON_LINK_ID)
+    end
+end
+
 StaticPopupDialogs[STATIC_POPUP_ADDON_LINK_ID] = {
     text = Lockit.UI_SETTINGS_ADDON_LINK_POPUP_TEXT,
     button1 = _G["CLOSE"],
     OnShow = function(self, data)
-        local function HidePopup()
-            StaticPopup_Hide(STATIC_POPUP_ADDON_LINK_ID)
+        local editBox = self:GetEditBox()
+        if not hookedEditBoxes[editBox] then
+            hookedEditBoxes[editBox] = true
+            editBox:HookScript("OnKeyUp", OnLinkEditBoxKeyUp)
         end
 
-        local editBox = self:GetEditBox()
-        editBox:SetScript("OnEscapePressed", HidePopup)
-        editBox:SetScript("OnKeyUp", function(_, key)
-            if IsControlKeyDown() and key == "C" then
-                HidePopup()
-            end
-        end)
-        editBox:SetMaxLetters(0)
         editBox:SetText(data)
         editBox:HighlightText()
     end,
+    EditBoxOnEscapePressed = function(editBox)
+        editBox:GetParent():Hide()
+    end,
     hasEditBox = true,
+    maxLetters = 0,
     editBoxWidth = 350,
     timeout = 0,
     whileDead = true,
