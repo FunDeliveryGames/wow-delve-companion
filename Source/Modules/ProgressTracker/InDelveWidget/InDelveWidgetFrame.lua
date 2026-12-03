@@ -291,24 +291,25 @@ function DelveCompanion_InDelveWidgetFrameMixin:Refresh()
         self:SetPoint(point, trackerHeader, relativePoint, 0, 0)
     end
 
-    local expansion = self.delveExpansion
+    local expansion = self.previewMode and LE_EXPANSION_LEVEL_CURRENT or self.delveExpansion
+    -- The buttons keep their shown state between Delves, so it is set both ways on every refresh
+    local isCurrentSeason = expansion == LE_EXPANSION_LEVEL_CURRENT
+    self.Lure:SetShown(isCurrentSeason)
+    self.Map:SetShown(isCurrentSeason)
+
     -- Nemesis Lure
     do
         local frame = self.Lure
 
-        if expansion == LE_EXPANSION_LEVEL_CURRENT then
-            if (frame.itemCode) then
-                local hasItemNow = C_Item.GetItemCount(frame.itemCode) > 0
-                local isAvailable = hasItemNow                                            -- Has the lure
-                    and (not C_QuestLog.IsQuestFlaggedCompleted(Config.BOUNTY_MAP_QUEST)) -- Can get the bounty map this week
-                    and (self.respawnState ~= RESPAWN_STATE.NotActivated)                 -- Respawn is activated
-                frame:RefreshInteraction(isAvailable)
-                frame:RefreshAnim(isAvailable and not frame.hasItem)
+        if isCurrentSeason and frame.itemCode then
+            local hasItemNow = C_Item.GetItemCount(frame.itemCode) > 0
+            local isAvailable = hasItemNow                                            -- Has the lure
+                and (not C_QuestLog.IsQuestFlaggedCompleted(Config.BOUNTY_MAP_QUEST)) -- Can get the bounty map this week
+                and (self.respawnState ~= RESPAWN_STATE.NotActivated)                 -- Respawn is activated
+            frame:RefreshInteraction(isAvailable)
+            frame:RefreshAnim(isAvailable and not frame.hasItem)
 
-                frame.hasItem = hasItemNow
-            end
-        else
-            frame:Hide()
+            frame.hasItem = hasItemNow
         end
     end
 
@@ -316,19 +317,15 @@ function DelveCompanion_InDelveWidgetFrameMixin:Refresh()
     do
         local frame = self.Map
 
-        if expansion == LE_EXPANSION_LEVEL_CURRENT then
-            if (frame.itemCode) then
-                local hasItemNow = C_Item.GetItemCount(frame.itemCode) > 0
-                local activeBountySpell = DelveCompanion.Config.BOUNTY_ACTIVATED_SPELL[expansion]
-                local isAvailable = hasItemNow                                       -- Has the bounty map
-                    and C_UnitAuras.GetPlayerAuraBySpellID(activeBountySpell) == nil -- Doesn't have an active map buff
-                frame:RefreshInteraction(isAvailable)
-                frame:RefreshAnim(isAvailable and not frame.hasItem)
+        if isCurrentSeason and frame.itemCode then
+            local hasItemNow = C_Item.GetItemCount(frame.itemCode) > 0
+            local activeBountySpell = DelveCompanion.Config.BOUNTY_ACTIVATED_SPELL[expansion]
+            local isAvailable = hasItemNow                                       -- Has the bounty map
+                and C_UnitAuras.GetPlayerAuraBySpellID(activeBountySpell) == nil -- Doesn't have an active map buff
+            frame:RefreshInteraction(isAvailable)
+            frame:RefreshAnim(isAvailable and not frame.hasItem)
 
-                frame.hasItem = hasItemNow
-            end
-        else
-            frame:Hide()
+            frame.hasItem = hasItemNow
         end
     end
 
