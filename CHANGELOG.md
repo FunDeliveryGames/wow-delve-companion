@@ -1,5 +1,11 @@
 # Change Log
 
+## [2026.12.1] - 04 December 2026
+- **Dundun Automation**: Add a new option to select Dundun rewards automatically. The Abundant reward is always selected with this feature eneabled. The Lesser reward is optional, it can be selected anytime depending on your needs.
+    - It's **__disabled__** by default. It can be toggled in the addon options.
+- Fixed an issue when some buttons in InDelveWidget may not appear.
+- Fixed `IsUserOAuthed` error in Options.
+
 ## [2026.11.4] - 29 November 2026
 - Fixed Logger error.
 
