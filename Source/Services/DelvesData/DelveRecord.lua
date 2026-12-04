@@ -41,7 +41,7 @@ Record.STATIC_FIELDS = {
 }
 
 ---@param delveConfig DelveConfig
----@return number kind A value of DelveKind.
+---@return number kind A value of [DelveKind](lua://DelveKind).
 local function GetKind(delveConfig)
     local kinds = Definitions.DelveKind
 

@@ -53,7 +53,7 @@ end
 ---@return string? variant `nil` if not found.
 ---@return boolean isSecret Whether the label exists but is a secret value.
 local function ReadStoryVariant(record)
-    if not record.parentMapID then
+    if not record.parentMapID or record.kind ~= Definitions.DelveKind.Regular then
         return nil, false
     end
 

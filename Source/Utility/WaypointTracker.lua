@@ -255,9 +255,9 @@ end
 ---@param self WaypointTracker
 ---@param owner Frame
 ---@param anchor TooltipAnchor
----@param delveData DelveRecord
-function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, delveData)
-    if not delveData then
+---@param record DelveRecord
+function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, record)
+    if not record then
         return
     end
 
@@ -265,11 +265,11 @@ function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, 
     tooltip:SetOwner(owner, anchor)
     tooltip:ClearLines()
 
-    local title = delveData.delveName
+    local title = record.delveName
     local iconsSequence = ""
-    local isNemesisDelve = delveData.kind == DelveCompanion.Definitions.DelveKind.Nemesis
+    local isNemesisDelve = record.kind == DelveCompanion.Definitions.DelveKind.Nemesis
 
-    if delveData.isBountiful then
+    if record.isBountiful then
         iconsSequence = string.join("", iconsSequence, BOUNTIFUL_ICON_SEQUENCE)
     end
 
@@ -281,16 +281,16 @@ function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, 
 
     -- Active story + completion state
     do
-        if delveData.storyVariant ~= nil then
+        if record.storyVariant ~= nil then
             -- NotTracked variants are displayed as completed (see DelveStoryStatus).
-            local isCompleted = delveData.storyStatus ~= DelveCompanion.Definitions.DelveStoryStatus.NotCompleted
+            local isCompleted = record.storyStatus ~= DelveCompanion.Definitions.DelveStoryStatus.NotCompleted
             local completionText = isCompleted
                 and Lockit.UI_DELVE_STORY_VARIANT_COMPLETED_SEQUENCE
                 or Lockit.UI_DELVE_STORY_VARIANT_NOT_COMPLETED_SEQUENCE
             local completionColor = isCompleted
                 and _G["DIM_GREEN_FONT_COLOR"]
                 or _G["WARNING_FONT_COLOR"]
-            GameTooltip_AddColoredDoubleLine(tooltip, delveData.storyVariant, completionText,
+            GameTooltip_AddColoredDoubleLine(tooltip, record.storyVariant, completionText,
                 _G["NORMAL_FONT_COLOR"], completionColor, true)
         end
     end
@@ -298,8 +298,8 @@ function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, 
     -- Nemesis info
     if isNemesisDelve then
         local nemesisLine, seasonLine = string.split(NEMESIS_TOOLTIP_SPLIT_MARKER,
-            delveData.config.nemesisInfo.delveTooltipLine, 2)
-        local seasonColor = delveData.config.nemesisInfo.isCurrentSeason
+            record.config.nemesisInfo.delveTooltipLine, 2)
+        local seasonColor = record.config.nemesisInfo.isCurrentSeason
             and _G["HIGHLIGHT_FONT_COLOR"]
             or _G["QUEST_ACTIVE_TRIVIAL_GRAY"]
 
@@ -311,7 +311,7 @@ function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, 
 
     GameTooltip_AddBlankLineToTooltip(tooltip)
     -- Parent map
-    GameTooltip_AddHighlightLine(tooltip, delveData.parentMapName, true)
+    GameTooltip_AddHighlightLine(tooltip, record.parentMapName, true)
 
     -- Tracking instruction
     do
@@ -330,10 +330,10 @@ function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, 
     end
 
     -- Level restiction warning for Nemesis Delves
-    if isNemesisDelve and UnitLevel("player") < delveData.levelRequired then
+    if isNemesisDelve and UnitLevel("player") < record.levelRequired then
         GameTooltip_AddBlankLineToTooltip(tooltip)
         GameTooltip_AddColoredLine(tooltip,
-            string.format(_G["BATTLEGROUND_REQUIRED_LEVEL_TOOLTIP"], tostring(delveData.levelRequired)),
+            string.format(_G["BATTLEGROUND_REQUIRED_LEVEL_TOOLTIP"], tostring(record.levelRequired)),
             _G["WARNING_FONT_COLOR"],
             true)
     end
