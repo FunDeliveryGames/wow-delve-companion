@@ -83,12 +83,12 @@ function DelveCompanion_DelveEncounterGildedStashFrameMixin:PrepareContainerTool
         GameTooltip_AddNormalLine(tooltip, self.tooltipDesc, true)
         GameTooltip_AddBlankLineToTooltip(tooltip)
         GameTooltip_AddHighlightLine(tooltip,
-            string.format(Lockit.UI_GILDED_STASH_CRESTS_NOTE, Config.GILDED_STASH_MYHT_CRESTS,
-                select(2, self:GetStashDropCount()) * Config.GILDED_STASH_MYHT_CRESTS),
+            string.format(Lockit.UI_GILDED_STASH_CRESTS_NOTE, Config.GILDED_STASH_MYTH_CRESTS,
+                select(2, self:GetStashDropCount()) * Config.GILDED_STASH_MYTH_CRESTS),
             true)
         if self.state == WidgetState.locked then
             GameTooltip_AddColoredLine(tooltip,
-                string.format(Lockit.UI_JOURNEY_LEVEL_REQUIRED, Config.GILDED_STASH_MYTH_JOURNEY_LEVEL_REQUIRED),
+                string.format(Lockit.UI_JOURNEY_LEVEL_REQUIRED, Config.GILDED_STASH_JOURNEY_LEVEL_REQUIRED),
                 _G["WARNING_FONT_COLOR"],
                 true)
         else
@@ -152,7 +152,7 @@ function DelveCompanion_DelveEncounterGildedStashFrameMixin:UpdateState()
 
     self.tooltipDesc = stashDisplayInfo.spellInfo.tooltip
 
-    if data.renownLevel < Config.GILDED_STASH_MYTH_JOURNEY_LEVEL_REQUIRED then
+    if data.renownLevel < Config.GILDED_STASH_JOURNEY_LEVEL_REQUIRED then
         self.state = WidgetState.locked
         return
     end

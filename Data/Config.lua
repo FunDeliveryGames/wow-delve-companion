@@ -8,8 +8,14 @@ local DelveCompanion = AddonTbl.DelveCompanion
 local Config = {}
 DelveCompanion.Config = Config
 
----@type number Delves have been introduced in TWW. It's used in different frames to display relevant content depending on the selected expansion.
-Config.DELVES_MIN_EXPANSION = LE_EXPANSION_WAR_WITHIN
+---Check whether a number is in range [min;max)
+---@param value number
+---@param min number inclusive
+---@param max number exclusive
+---@return boolean
+local function IsInRange(value, min, max)
+    return value >= min and value < max
+end
 
 --#region Save Data
 
@@ -66,6 +72,11 @@ Config.DEFAULT_CHARACTER_DATA = {
 }
 --#endregion
 
+---@type number Delves have been introduced in TWW. It's used in different frames to display relevant content depending on the selected expansion.
+Config.DELVES_MIN_EXPANSION = LE_EXPANSION_WAR_WITHIN
+
+--#region Delve-O-Bot
+
 ---@type number Item ID of [Delve-O-Bot 7001](https://www.wowhead.com/item=230850/delve-o-bot-7001).
 Config.DELVE_O_BOT_ITEM_CODE = 230850
 
@@ -75,6 +86,7 @@ Config.DELVE_O_BOT_EXPANSIONS = {
     LE_EXPANSION_WAR_WITHIN,
     LE_EXPANSION_MIDNIGHT
 }
+--#endregion
 
 --#region TWW legacy
 
@@ -96,6 +108,8 @@ Config.SHARDS_FOR_KEY = 100
 Config.BOUNTIFUL_COFFER_ITEM_CODE = 254250
 --#endregion
 
+---@type number Currency ID of [Voidlight Marl](https://www.wowhead.com/currency=3316/voidlight-marl).
+Config.VOIDLIGHT_MARL_CURRENCY_CODE = 3316
 ---@type number Currency ID of [Undercoin](https://www.wowhead.com/currency=2803/undercoin).
 Config.UNDERCOIN_CURRENCY_CODE = 2803
 ---@type number Currency ID of [Untainted Mana-Crystals](https://www.wowhead.com/currency=3356/untainted-mana-crystals).
@@ -105,16 +119,16 @@ Config.MANA_CRYSTALS_CURRENCY_CODE = 3356
 Config.LOOT_RADAR_ITEM_CODE = 244193
 -- Config.LOOT_RADAR_ACTIVATED_SPELL = 1236623 -- USELESS at the moment. There is no buff or aura when the radar is active.
 
----@type table<number, number> Item ID of a Nemesis lure.
+---@type table<number, number> Item ID of a Nemesis lure. #SEASONAL
 Config.NEMESIS_LURE = {
-    [LE_EXPANSION_LEVEL_CURRENT] = 275910 -- Scalebound Herald's Flute
+    [LE_EXPANSION_LEVEL_CURRENT] = (not DelveCompanion.Variables.isPTR) and 275910 or 286630 -- Scalebound Herald's Flute
 }
 
 --#region Bounty Map.
 
----@type table<number, number> Item ID of Bounty Map.
+---@type table<number, number> Item ID of Bounty Map. #SEASONAL
 Config.BOUNTY_MAPS = {
-    [LE_EXPANSION_LEVEL_CURRENT] = 274374 -- Trovehunter's Bounty
+    [LE_EXPANSION_LEVEL_CURRENT] = (not DelveCompanion.Variables.isPTR) and 274374 or 286013 -- Trovehunter's Bounty
 }
 ---@type table<number, number> Spell ID of the active Bounty Map.
 Config.BOUNTY_ACTIVATED_SPELL = {
@@ -133,16 +147,17 @@ Config.BOUNTY_MAP_QUEST = 86371
 Config.GILDED_STASH_SPELL_CODE = 1216211
 
 ---@type number Level required to unlock Gilded Stash reward.
-Config.GILDED_STASH_MYTH_JOURNEY_LEVEL_REQUIRED = 4
+Config.GILDED_STASH_JOURNEY_LEVEL_REQUIRED = 4
 
 ---@type number Number of Crests acquired from Gilded Stash.
-Config.GILDED_STASH_MYHT_CRESTS = 5
+Config.GILDED_STASH_MYTH_CRESTS = 5
 --#endregion
 
 --#region Seasonal modifiers
 
 ---@type number Spell ID of [Nemesis Strongbox](https://www.wowhead.com/spell=1270179/nemesis-strongbox).
 Config.AFFIX_NEMESIS_SPELL_CODE = 1270179
+
 ---@type number Spell ID of [Dundun](https://www.wowhead.com/spell=1299672/dundun).
 Config.AFFIX_DUNDUN_SPELL_CODE = 1299672
 
@@ -161,9 +176,6 @@ Config.AFFIX_DUNDUN_OPTION_IDS = {
     valeeraExp = 140495,
     decor = 140513
 }
-
----@type number Currency ID of [Voidlight Marl](https://www.wowhead.com/currency=3316/voidlight-marl).
-Config.VOIDLIGHT_MARL_CURRENCY_CODE = 3316
 --#endregion
 
 ---@type table<number, number> Quest ID required to unlock a Companion.
@@ -172,26 +184,6 @@ Config.COMPANION_UNLOCK_QUEST = {
     [LE_EXPANSION_MIDNIGHT] = 86636
 }
 
----@type table<number, number[]> List of [Faction IDs](https://wago.tools/db2/Faction) of the Delve seasons. Grouped by LE_EXPANSION enum.
-Config.DELVE_SEASON_FACTION_IDS = {
-    [LE_EXPANSION_WAR_WITHIN] = {
-        2644, -- Season 1
-        2683, -- Season 2
-        2722, -- Season 3
-    },
-    [LE_EXPANSION_MIDNIGHT] = {
-        2742, -- Season 1
-        2796, -- Season 2
-        2839, -- Season 3
-    }
-}
-
----@type table<number, number[]> List of [Faction IDs](https://wago.tools/db2/Faction) of Labyrinths. Grouped by LE_EXPANSION enum.
-Config.DELVE_LABYRINTH_FACTION_IDS = {
-    [LE_EXPANSION_MIDNIGHT] = {
-        2836 --  The Labyrinth of Kindo'jan
-    }
-}
 
 --#region Delves data
 
@@ -213,15 +205,19 @@ Config.DELVE_MAPS = {
         2255, -- Azj-Kahet
     },
     [LE_EXPANSION_MIDNIGHT] = {
+        2587, -- The Mantle Vault
+        -- 2393, -- Silvermoon City
         2512, -- The Coiled Isle
         2395, -- Eversong Woods
         2405, -- Voidstorm
         2413, -- Harandar
         2437, -- Zul'Aman
-        2393, -- Silvermoon City
         2424, -- Isle of Quel'Danas
     }
 }
+
+-- TODO: Remove after 12.2 release.
+table.insert(Config.DELVE_MAPS[LE_EXPANSION_MIDNIGHT], DelveCompanion.Variables.isPTR and 2 or 7, 2393)
 
 ---@class (exact) DelveConfigAchievements
 ---@field story number?
@@ -474,7 +470,7 @@ Config.DELVES_CONFIG = {
                 bossSolo = 40433
             },
             nemesisInfo = {
-                isCurrentSeason = false,
+                isCurrentSeason = IsInRange((select(4, GetBuildInfo())), 110002, 110100),
                 delveTooltipLine = DelveCompanion.Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_NEMESIS_TWW_S1
             }
         },
@@ -493,7 +489,7 @@ Config.DELVES_CONFIG = {
                 bossSolo = 41210
             },
             nemesisInfo = {
-                isCurrentSeason = false,
+                isCurrentSeason = IsInRange((select(4, GetBuildInfo())), 11010, 110200),
                 delveTooltipLine = DelveCompanion.Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_NEMESIS_TWW_S2
             }
         },
@@ -512,7 +508,7 @@ Config.DELVES_CONFIG = {
                 bossSolo = 42190
             },
             nemesisInfo = {
-                isCurrentSeason = false,
+                isCurrentSeason = IsInRange((select(4, GetBuildInfo())), 110200, 120000),
                 delveTooltipLine = DelveCompanion.Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_NEMESIS_TWW_S3
             }
         }
@@ -673,7 +669,7 @@ Config.DELVES_CONFIG = {
                 bossSolo = 61799
             },
             nemesisInfo = {
-                isCurrentSeason = false,
+                isCurrentSeason = IsInRange((select(4, GetBuildInfo())), 120000, 120100),
                 delveTooltipLine = DelveCompanion.Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_NEMESIS_MIDNIGHT_S1
             }
         },
@@ -712,15 +708,15 @@ Config.DELVES_CONFIG = {
                 regular = 8779
             },
             coordinates = {
-                x = 51.23,
-                y = 31.04
+                x = 51.2,
+                y = 32
             },
             atlasBgID = "delve-entrance-background-nemesis",
             achievements = {
                 bossSolo = 63333
             },
             nemesisInfo = {
-                isCurrentSeason = true,
+                isCurrentSeason = IsInRange((select(4, GetBuildInfo())), 120100, 120200),
                 delveTooltipLine = DelveCompanion.Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_NEMESIS_MIDNIGHT_S2
             }
         },
@@ -731,10 +727,10 @@ Config.DELVES_CONFIG = {
                 regular = 9036,
                 bountiful = 9035
             },
-            -- coordinates = {
-            --     x = 51.23,
-            --     y = 31.04
-            -- },
+            coordinates = {
+                x = 62.5,
+                y = 72.4
+            },
             atlasBgID = "delve-entrance-background-labyrinth",
             achievements = {
                 chest = 63717,
@@ -747,16 +743,67 @@ Config.DELVES_CONFIG = {
     }
 }
 
+if DelveCompanion.Variables.isPTR then
+    local list = Config.DELVES_CONFIG[LE_EXPANSION_MIDNIGHT]
+    table.insert(list, #list + 1,
+        -- Coreway Descent
+        {
+            uiMapID = 2728,
+            poiIDs = {
+                regular = 8817,
+                bountiful = 9018
+            },
+            gildedStashUiWidgetID = 7591,
+            atlasBgID = "delve-entrance-background-coreway-descent",
+            achievements = {
+                chest = 64379,
+                story = 64452
+            }
+        }
+    )
+    table.insert(list, #list + 1,
+        -- The Letting Chamber
+        {
+            uiMapID = 2727,
+            poiIDs = {
+                regular = 9041
+            },
+            coordinates = {
+                x = 58.7,
+                y = 61.6
+            },
+            atlasBgID = "delve-entrance-background-letting-chamber",
+            achievements = {
+                bossSolo = 64457
+            },
+            nemesisInfo = {
+                isCurrentSeason = IsInRange((select(4, GetBuildInfo())), 120200, 130000),
+                delveTooltipLine = DelveCompanion.Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_NEMESIS_MIDNIGHT_S3
+            }
+        }
+    )
+end
+
 --#endregion
 
 ---@type table<UpgradeTrackType, number>
 Config.UPGRADE_CRESTS = {
-    [DelveCompanion.Definitions.UpgradeTrackType.adventurer] = 3437,
-    [DelveCompanion.Definitions.UpgradeTrackType.veteran] = 3443,
-    [DelveCompanion.Definitions.UpgradeTrackType.champion] = 3444,
-    [DelveCompanion.Definitions.UpgradeTrackType.hero] = 3445,
-    [DelveCompanion.Definitions.UpgradeTrackType.myth] = 3441
+    [DelveCompanion.Definitions.UpgradeTrackType.adventurer] = 3596,
+    [DelveCompanion.Definitions.UpgradeTrackType.veteran] = 3604,
+    [DelveCompanion.Definitions.UpgradeTrackType.champion] = 3598,
+    [DelveCompanion.Definitions.UpgradeTrackType.hero] = 3600,
+    [DelveCompanion.Definitions.UpgradeTrackType.myth] = 3602
 }
+
+if not DelveCompanion.Variables.isPTR then
+    Config.UPGRADE_CRESTS = {
+        [DelveCompanion.Definitions.UpgradeTrackType.adventurer] = 3437,
+        [DelveCompanion.Definitions.UpgradeTrackType.veteran] = 3443,
+        [DelveCompanion.Definitions.UpgradeTrackType.champion] = 3444,
+        [DelveCompanion.Definitions.UpgradeTrackType.hero] = 3445,
+        [DelveCompanion.Definitions.UpgradeTrackType.myth] = 3441
+    }
+end
 
 --#region Delves Loot
 

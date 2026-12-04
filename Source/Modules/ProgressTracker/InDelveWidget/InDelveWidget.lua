@@ -150,7 +150,7 @@ function InDelveWidget:Refresh(isForced)
 
             local record = DelveCompanion.DelvesData:Get(C_Map.GetBestMapForUnit("player"))
             self.frame.delveExpansion = record and record.expansion or nil
-            self.frame.hasDundun = record and
+            self.frame.hasDundun = not DelveCompanion.Variables.isPTR and record and
                 (record.isBountiful and record.kind ~= DelveCompanion.Definitions.DelveKind.Labyrinth) or false
 
             self.frame:PrepareWidget(isForced)

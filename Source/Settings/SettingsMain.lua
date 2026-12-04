@@ -44,13 +44,12 @@ function DelveCompanion_CompartmentSetTooltipContent(tooltip)
 end
 
 function DelveCompanion_CompartmentOpenDelvesInfo()
-    local name = DelveCompanion.Definitions.DependencyAddonName.encounterJournal
+    local name = Definitions.DependencyAddonName.encounterJournal
     if not C_AddOns.IsAddOnLoaded(name) then
         C_AddOns.LoadAddOn(name)
     end
 
-    local delveSeasonNumber = C_DelvesUI.GetCurrentDelvesSeasonNumber()
-    local id = Config.DELVE_SEASON_FACTION_IDS[LE_EXPANSION_LEVEL_CURRENT][delveSeasonNumber]
+    local id = C_DelvesUI.GetDelvesFactionForSeason()
     EncounterJournal_OpenToJourney(id)
 end
 

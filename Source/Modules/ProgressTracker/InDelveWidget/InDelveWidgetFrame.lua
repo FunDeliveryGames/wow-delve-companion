@@ -90,7 +90,7 @@ function DelveCompanion_InDelveWidgetFrameMixin:OnLoad()
         self.items = { lure, map, radar }
 
         -- Ping Dundun button
-        do
+        if not DelveCompanion.Variables.isPTR then
             ---@type CustomActionWidget
             local dundun = CreateFrame("Frame", "$parent.Dundun",
                 self.Buttons,
@@ -346,7 +346,7 @@ function DelveCompanion_InDelveWidgetFrameMixin:Refresh()
     end
 
     -- Dundun
-    do
+    if not DelveCompanion.Variables.isPTR then
         local frame = self.Dundun
 
         local macroText = string.format("/tar %s\n/ping [@target]", C_Spell.GetSpellName(Config.AFFIX_DUNDUN_SPELL_CODE))

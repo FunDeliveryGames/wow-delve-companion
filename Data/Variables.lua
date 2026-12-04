@@ -19,6 +19,6 @@ local Variables = {
     mpeAvailable = false,
     elvUIAvailable = false,
     ellesmereUIAvailable = false,
-    isPTR = (select(4, GetBuildInfo())) >= 120107
+    isPTR = (select(4, GetBuildInfo())) >= 120200
 }
 DelveCompanion.Variables = Variables
