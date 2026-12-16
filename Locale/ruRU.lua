@@ -47,8 +47,8 @@ Lockit.UI_LOOT_INFO_TIPS = "|A:delves-treasure-upgrade:16:16|a |cnNORMAL_FONT_CO
 
 -- Сплетни в Вылазках
 Lockit.UI_DELVE_AUTO_ENTER_SELECTED_TIER = "Автоматический вход (уровень %d)" -- %d - это уровень Вылазки (1-11).
-Lockit.UI_DELVE_AUTO_ENTER_INFO = "Выбранный уровень можно изменить в настройках аддона."
-Lockit.UI_DELVE_AUTO_ENTER_CANCEL_TOOLTIP_INSTRUCTION = "<Нажмите, чтобы отменить автоматический ввод>"
+Lockit.UI_DELVE_AUTO_ENTER_INFO = "Уровень меняется в настройках аддона."
+Lockit.UI_DELVE_AUTO_ENTER_CANCEL_TOOLTIP_INSTRUCTION = "<Нажмите, чтобы отменить автоматический вход>"
 Lockit.UI_DELVE_AUTO_EXIT_CONTROL_NAME = "Автоматический выход"
 
 -- PlayerChoiceFrame
@@ -56,10 +56,10 @@ Lockit.UI_LABYRINTH_AUTO_ENTER_CHAMBERS_NAME = "Автоматический в�
 
 -- Виджет Вылазок
 Lockit.UI_IN_DELVE_WIDGET_PING_DUNDUN_INSTRUCTION = "<Нажмите на /target и /ping Дандан>"
-Lockit.UI_IN_DELVE_WIDGET_PING_DUNDUN_NOTE = "Будет работать только если Дандан находится где-то рядом."
+Lockit.UI_IN_DELVE_WIDGET_PING_DUNDUN_NOTE = "Будет работать, только если Дандан находится где-то рядом."
 
 -- Информация о ключах
-Lockit.UI_BOUNTIFUL_KEYS_COUNT_CACHES_PREFIX = "Ключей из тайников"
+Lockit.UI_BOUNTIFUL_KEYS_COUNT_CACHES_PREFIX = "Ключи из тайников"
 
 -- Отделение для аддонов
 Lockit.UI_COMPARTMENT_DESCRIPTION_LEFT_CLICK = "|cnGREEN_FONT_COLOR:ЛКМ|r - открыть информацию о текущем сезоне Вылазок."
@@ -84,13 +84,13 @@ Lockit.UI_SETTING_WAYPOINT_TRACKING_OPTION_MPE_DESCRIPTION = "Использов
 Lockit.UI_SETTING_IN_DELVE_WIDGET_CONTROL_NAME = "Виджет в Вылазках"
 Lockit.UI_SETTING_IN_DELVE_WIDGET_CONTROL_TOOLTIP = "Включить виджет, отображаемый внутри Вылазок. Он служит напоминанием и быстрым меню для использования Карты наград, Приманки Немезиды и других предметов."
 Lockit.UI_SETTING_IN_DELVE_WIDGET_RESET_BUTTON_TEXT = "Сбросить пользовательское положение"
-Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_NAME = "Отображение местоположения"
+Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_NAME = "Расположение виджета"
 Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_TOOLTIP = "Место отображения виджета."
 Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_OPTION_LEFT_NAME = "Левая сторона"
 Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_OPTION_LEFT_DESCRIPTION = "Виджет отображается слева от трекера заданий."
 Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_OPTION_RIGHT_NAME = "Правая сторона"
 Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_OPTION_RIGHT_DESCRIPTION = "Виджет отображается справа от трекера заданий."
-Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_OPTION_CUSTOM_NAME = "Пользовательские"
+Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_OPTION_CUSTOM_NAME = "Пользовательское"
 Lockit.UI_SETTING_IN_DELVE_WIDGET_DISPLAY_RULE_OPTION_CUSTOM_DESCRIPTION = "Виджет можно свободно перемещать по экрану. |cnGREEN_FONT_COLOR:ПКМ|r и перетащите виджет, чтобы переместить его."
 Lockit.UI_SETTING_IN_DELVE_WIDGET_LAYOUT_NAME = "Расположение кнопок"
 Lockit.UI_SETTING_IN_DELVE_WIDGET_LAYOUT_TOOLTIP = "Как расположены кнопки виджета."
@@ -99,14 +99,14 @@ Lockit.UI_SETTING_IN_DELVE_WIDGET_LAYOUT_OPTION_VERTICAL_DESCRIPTION = "Кноп
 Lockit.UI_SETTING_IN_DELVE_WIDGET_LAYOUT_OPTION_HORIZONTAL_NAME = "Горизонтальный макет"
 Lockit.UI_SETTING_IN_DELVE_WIDGET_LAYOUT_OPTION_HORIZONTAL_DESCRIPTION = "Кнопки расположены горизонтально."
 Lockit.UI_SETTING_STORY_STATUS_IN_GOSSIP_NAME = "Статус варианта сюжета"
-Lockit.UI_SETTING_STORY_STATUS_IN_GOSSIP_TOOLTIP = "В окне, отображаемом при входе в подземелье, можно указать, завершен ли активный вариант сюжета (это необходимо для получения достижений 'Хранитель мудрости' в Вылазках)."
+Lockit.UI_SETTING_STORY_STATUS_IN_GOSSIP_TOOLTIP = "В окне входа в Вылазку можно отметить, завершён ли активный сюжет (нужно для достижения 'Хранитель мудрости' в Вылазках)."
 Lockit.UI_SETTING_MINIMAP_ICON_NAME = "Показывать иконку на миникарте"
-Lockit.UI_SETTING_MINIMAP_ICON_TOOLTIP = "Отображать иконку на миникарте. Нажав на него, можно быстро получить доступ к информации о текущем сезоне Вылазок."
+Lockit.UI_SETTING_MINIMAP_ICON_TOOLTIP = "Показывать иконку на миникарте. Нажатие открывает информацию о текущем сезоне Вылазок."
 Lockit.UI_SETTING_DELVE_AUTO_ENTER_CONTROL_NAME = "Автоматический вход в Вылазки"
 Lockit.UI_SETTING_DELVE_AUTO_ENTER_CONTROL_TOOLTIP = "Автоматически входить в Вылазку при приближении к её входу.\n\nВылазка не будет открыта, если:\n   • Этот уровень сложности ещё не разблокирован.\n   • Это Вылазка Немезиды.\n   • Это Многообещающая вылазка, но у Вас нет |cnIQ4:Отреставрированный ключ от сундука|r или достаточного количества |cnIQ3:Осколок ключа от сундука|r для его создания."
 Lockit.UI_SETTING_DELVE_AUTO_ENTER_TIER_TOOLTIP = "Уровень Вылазки для входа."
 Lockit.UI_SETTING_DELVE_AUTO_ENTER_DELAY_NAME = "Задержка перед входом"
-Lockit.UI_SETTING_DELVE_AUTO_ENTER_DELAY_TOOLTIP = "Вход в Вылазку будет осуществлен с задержкой (в секундах).\n\nВ окне, отображаемом при входе в Вылазку, есть кнопка. Нажав на неё, можно отменить автоматический вход до истечения обратного отсчета задержки."
+Lockit.UI_SETTING_DELVE_AUTO_ENTER_DELAY_TOOLTIP = "Задержка входа в Вылазку в секундах.\n\nВ окне входа есть кнопка отмены — она работает до конца обратного отсчёта."
 Lockit.UI_SETTING_DELVE_AUTO_EXIT_CONTROL_NAME = "Автоматический выход из Вылазок"
 Lockit.UI_SETTING_DELVE_AUTO_EXIT_CONTROL_TOOLTIP = "Автоматически подтверждать выход из Вылазки (например, при приближении к зоне выхода)."
 Lockit.UI_SETTING_LABYRINTH_AUTO_ENTER_CHAMBERS_NAME = "Лабиринт: автоматический вход в залы"
@@ -114,23 +114,23 @@ Lockit.UI_SETTING_LABYRINTH_AUTO_ENTER_CHAMBERS_TOOLTIP = "Автоматиче�
 Lockit.UI_SETTING_UI_SKIN_NAME = "Стиль интерфейса как у аддона"
 Lockit.UI_SETTING_UI_SKIN_TOOLTIP_START = "Изменить оформление окон и кнопок аддона в стиле поддерживаемого UI-аддона:"
 Lockit.UI_SETTING_UI_SKIN_TOOLTIP_SUITE_FORMAT = " • %s" -- %s: название UI-аддона, например ElvUI.
-Lockit.UI_SETTING_UI_SKIN_TOOLTIP_RELOAD = "|cnHIGHLIGHT_FONT_COLOR:Важно:|r Вкл./выкл. этой настройки вступает в силу только после перезагрузки интерфейса!"
+Lockit.UI_SETTING_UI_SKIN_TOOLTIP_RELOAD = "|cnHIGHLIGHT_FONT_COLOR:Важно:|r Изменение вступит в силу после перезагрузки интерфейса!"
 
 Lockit.UI_SETTINGS_SECTION_TITLE_CHARACTER = "Параметры персонажа"
 Lockit.UI_SETTING_TOOLTIP_EXTENSION_NAME = "Дополнительная информация в подсказках"
 Lockit.UI_SETTING_TOOLTIP_EXTENSION_TOOLTIP = "Отображение дополнительной информации во всплывающих подсказках (например, был ли на этой неделе получен предмет |cnIQ4:Клад участника вылазки|r)."
 Lockit.UI_SETTING_COMPANION_CONFIG_NAME = "Виджет конфигурации Компаньона"
 Lockit.UI_SETTING_COMPANION_CONFIG_TOOLTIP = "Интерфейс Вылазок: Включить виджет, отображающий текущую специализацию и способности Компаньона.\nЕго можно использовать для изменения конфигурации непосредственно из интерфейса Вылазок."
-Lockit.UI_SETTING_COMPANION_CONFIG_OPTION_HORIZONTAL_NAME = "Горизонтальная расположение"
+Lockit.UI_SETTING_COMPANION_CONFIG_OPTION_HORIZONTAL_NAME = "Горизонтальное расположение"
 Lockit.UI_SETTING_COMPANION_CONFIG_OPTION_HORIZONTAL_DESCRIPTION = "Компактный макет с горизонтальным расположением кнопок. Модель Компаньона остаётся нетронутой."
 Lockit.UI_SETTING_COMPANION_CONFIG_OPTION_VERTICAL_NAME = "Вертикальное расположение"
 Lockit.UI_SETTING_COMPANION_CONFIG_OPTION_VERTICAL_DESCRIPTION = "Более подробный макет с вертикальным расположением кнопок. Модель Компаньона скрыта."
 Lockit.UI_SETTING_GV_DETAILS_NAME = "Индивидуальное Великое Хранилище"
 Lockit.UI_SETTING_GV_DETAILS_TOOLTIP = "Интерфейс Вылазок: Отображение наград и прогресса Великого Хранилища (актуально для Вылазок) непосредственно в интерфейсе Вылазок."
 Lockit.UI_SETTING_DASHBOARD_OVERVIEW_NAME = "Раздел Вылазок"
-Lockit.UI_SETTING_DASHBOARD_OVERVIEW_TOOLTIP = "Интерфейс Вылазок: Отображение дополнительного раздела 'Обзор'. Он содержит информацию о Позолоченных тайниках, доступных Многообещающих Вылазках, валютах, а также ​​предметах, которые связаны с Вылазками."
+Lockit.UI_SETTING_DASHBOARD_OVERVIEW_TOOLTIP = "Интерфейс Вылазок: Отображение дополнительного раздела 'Обзор'. Он содержит информацию о Позолоченных тайниках, доступных Многообещающих Вылазках, валютах, а также предметах, которые связаны с Вылазками."
 
-Lockit.UI_SETTING_LOGS_NAME = "Включить журналы отладки"
+Lockit.UI_SETTING_LOGS_NAME = "Журналы отладки"
 Lockit.UI_SETTING_LOGS_TOOLTIP = "Позволяет выводить отладочные логи в чат. Используется в целях разработки и тестирования."
 
 Lockit.UI_SETTINGS_TRANSLATION_TITLE = "Особая благодарность за помощь с переводом:"
@@ -144,5 +144,5 @@ Lockit.UI_SETTINGS_LINKS_TITLE = "Ссылки"
 Lockit.UI_SETTINGS_ADDON_LINK_TOOLTIP_CURSEFORGE = "Нажмите, чтобы скопировать ссылку на страницу аддона |cnNORMAL_FONT_COLOR:CurseForge|r."
 Lockit.UI_SETTINGS_ADDON_LINK_TOOLTIP_WAGO = "Нажмите, чтобы скопировать ссылку на страницу аддона |cnNORMAL_FONT_COLOR:Wago.io|r."
 Lockit.UI_SETTINGS_ADDON_LINK_TOOLTIP_WOWINT = "Нажмите, чтобы скопировать ссылку на страницу аддона |cnNORMAL_FONT_COLOR:WoW Interface|r."
-Lockit.UI_SETTINGS_ADDON_LINK_TOOLTIP_GITHUB = "Нажмите, чтобы скопировать ссылку на страницу аддона |cnNORMAL_FONT_COLOR:GitHub|r.\n\nПоделитесь отзывами, предложите новые функции или сообщите об ошибке. Это поможет сделать аддон еще лучше!"
+Lockit.UI_SETTINGS_ADDON_LINK_TOOLTIP_GITHUB = "Нажмите, чтобы скопировать ссылку на страницу аддона |cnNORMAL_FONT_COLOR:GitHub|r.\n\nПоделитесь отзывами, предложите новые функции или сообщите об ошибке. Это поможет сделать аддон ещё лучше!"
 Lockit.UI_SETTINGS_ADDON_LINK_POPUP_TEXT = "|cnGREEN_FONT_COLOR:Ctrl + C|r, чтобы скопировать |cnNORMAL_FONT_COLOR:%s|r ссылку." -- `%s`: название сайта, например CurseForge.
