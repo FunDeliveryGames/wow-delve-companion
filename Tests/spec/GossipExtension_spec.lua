@@ -183,6 +183,24 @@ Case("leaving a Delve stops a running countdown", function()
     T.Equals(#h.entered, 0)
 end)
 
+Case("reopening the picker doesn't end the exit cooldown", function()
+    local h, gossip = Start()
+
+    h:Open()
+    h:ExitDelve()
+    h:Close()
+    h:Open()
+    T.Equals(h.picker.EnterDelveButton.text, "Enter", "no countdown during the cooldown")
+    T.False(gossip.CancelAutoEnterButton.shown)
+    h:Advance(9)
+    T.Equals(#h.entered, 0)
+
+    h:Close()
+    h:Advance(1)
+    h:Open()
+    T.Equals(h.picker.EnterDelveButton.text, "Enter: 5", "the cooldown is over")
+end)
+
 Case("an unrelated window doesn't replace a pending one", function()
     local h = Start()
 

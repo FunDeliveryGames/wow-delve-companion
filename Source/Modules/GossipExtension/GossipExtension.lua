@@ -60,7 +60,7 @@ local EXIT_COOLDOWN_SEC = 10
 ---@field autoEnterCancelled boolean The player cancelled auto enter. Stays set until the picker is hidden.
 ---@field eventTimer TimingTimer
 ---@field autoEnterCountdown TimingCountdown
----@field exitCooldown TimingTimer Auto enter is blocked while it's active.
+---@field exitCooldown TimingTimer Auto enter is blocked while it's active. Keeps running when the picker is hidden.
 local GossipExtension = {}
 DelveCompanion.GossipExtension = GossipExtension
 
@@ -225,7 +225,6 @@ end
 ---@param self GossipExtension
 function GossipExtension:OnDiffPickerHidden()
     self.autoEnterCountdown:Cancel()
-    self.exitCooldown:Cancel()
     self.autoEnterCancelled = false
 
     self.LootInfoButton:Hide()
