@@ -5,13 +5,13 @@ local DelveCompanion = AddonTbl.DelveCompanion
 
 ---@type UISkin
 local UISkin = AddonTbl.UISkin
-DelveCompanion.UISkin = UISkin -- Modules reach the core through the addon namespace.
+DelveCompanion.UISkin = UISkin -- Modules reach UISkin through the addon namespace.
 
 local Host = UISkin.Host
 local Suite = UISkin.Suite
 local Ops = UISkin.Ops
 
---- Delve Companion recipes for the portable UISkin core (`Core`).
+--- Delve Companion recipes for the shared UISkin. See `Libs/wow-utility/Source/UISkin/README.md`.
 --- Recipes restyle one kind of addon frame. Each is written against the adapter contract (see `UISkinAdapter`).
 --- Rules:
 --- - One function for all suites. Where suites genuinely differ, register per-suite variants

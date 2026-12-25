@@ -3,8 +3,8 @@ local T, Harness = ...
 
 local Case = T.Suite("UISkin")
 
---- The portable core. Loaded on its own, into a blank addon table: it must not need Delve Companion.
-local CORE_DIR = "Source/Utility/UISkin/Core"
+--- The shared core. Loaded on its own, into a blank addon table: it must not need Delve Companion.
+local CORE_DIR = "Libs/wow-utility/Source/UISkin"
 local CORE_FILES = { CORE_DIR .. "/UISkin.lua", CORE_DIR .. "/Ops.lua" }
 
 --- Load the UISkin core only (no real adapters or recipes).
@@ -104,7 +104,7 @@ end
 
 --#region Independence
 
-Case("the core doesn't reference the host addon", function()
+Case("the core doesn't reference any addon", function()
     local include = assert(io.open(Harness.root .. "/" .. CORE_DIR .. "/Include.xml", "r"))
     local files = {}
     for file in include:read("*a"):gmatch('file="([^"]+)"') do
@@ -118,7 +118,9 @@ Case("the core doesn't reference the host addon", function()
         local source = handle:read("*a")
         handle:close()
 
-        T.Nil(source:find("DelveCompanion", 1, true), file .. " references DelveCompanion")
+        for _, name in ipairs({ "DelveCompanion", "BetterJourneys", "LegendaryArmory", "Lockit", "Logger" }) do
+            T.Nil(source:find(name, 1, true), file .. " references " .. name)
+        end
     end
 end)
 

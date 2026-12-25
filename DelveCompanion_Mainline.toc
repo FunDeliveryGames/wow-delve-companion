@@ -42,6 +42,7 @@ Libs\LibResetTracker-1.0\LibResetTracker-1.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 Libs\wow-utility\Source\SettingsCore\Include.xml
+Libs\wow-utility\Source\UISkin\Include.xml
 
 # Core
 Source\Core\Include.xml
