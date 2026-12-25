@@ -216,13 +216,13 @@ local function AddAutoEnterRows(page)
         step = 1
     })
 
-    -- The actual range is based on common sense. 0 for players who don't want to wait at all. 7 - presumably enough for players who may want to cancel it.
+    -- The actual range is based on common sense. 0 for players who don't want to wait at all. 10 - presumably enough for players who may want to cancel it.
     page:Slider("delveAutoEnterDelaySec", {
         name = Lockit.UI_SETTING_DELVE_AUTO_ENTER_DELAY_NAME,
         tooltip = Lockit.UI_SETTING_DELVE_AUTO_ENTER_DELAY_TOOLTIP,
         parent = PARENT,
         min = 0,
-        max = 7,
+        max = 10,
         step = 1,
         format = function(value)
             return string.format(_G["D_SECONDS"], value)

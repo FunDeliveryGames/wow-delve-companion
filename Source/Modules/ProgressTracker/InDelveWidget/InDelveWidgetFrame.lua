@@ -373,8 +373,11 @@ function DelveCompanion_InDelveWidgetFrameMixin:Refresh()
             item:StopAnimation()
         end
 
-        self.Dundun.InteractionBlockedOverlay:Show()
-        self.Dundun:DisableInteraction()
+        -- TODO: Remove after 12.2
+        if self.Dundun then
+            self.Dundun.InteractionBlockedOverlay:Show()
+            self.Dundun:DisableInteraction()
+        end
     end
 
     do
