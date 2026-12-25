@@ -78,10 +78,9 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 - [Source/Utility/SlashCmd.lua](Source/Utility/SlashCmd.lua) – slash command handling.
 - [Source/Utility/LootInfo](Source/Utility/LootInfo) – reusable loot info frame shown from multiple UI surfaces.
 - [Source/Utility/DelveOBotWidget.lua](Source/Utility/DelveOBotWidget.lua) – separate helper/widget component.
-- [Source/Utility/ScrollUtilHelper.lua](Source/Utility/ScrollUtilHelper.lua) – scroll helper used by some UI frames.
 
 ### Settings and localization
-- [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `UISkin` matches addon frames to a UI suite (see [UISkin](#uiskin)). `Timing` provides restartable, cancellable timers and countdowns (see its [README](Libs/wow-utility/Source/Timing/README.md)). `ActionWidget` is the game entity icon widget (see [CustomActionWidget](#customactionwidget)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
+- [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `UISkin` matches addon frames to a UI suite (see [UISkin](#uiskin)). `Timing` provides restartable, cancellable timers and countdowns (see its [README](Libs/wow-utility/Source/Timing/README.md)). `ActionWidget` is the game entity icon widget (see [CustomActionWidget](#customactionwidget)). `ScrollHelper` connects a ScrollFrame to a horizontal scroll bar (see its [README](Libs/wow-utility/Source/ScrollHelper/README.md)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
 - [Source/Settings](Source/Settings) – Delve Companion's settings on top of `SettingsCore`.
   - `SettingsMain.lua` – `AddonSettings`: saves setup, migration, `Get`/`Set`.
   - `OptionsPage.lua` – all setting rows. `RootPage.lua` – content of the main page (slash commands, translators, links).

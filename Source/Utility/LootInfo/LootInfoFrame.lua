@@ -38,7 +38,7 @@ function DelveCompanion_LootInfoFrameMixin:OnLoad()
     do
         local scrollFrame = self.RowsScroll
         local scrollBar = self.RowsScroll.ScrollBar
-        ScrollUtil.InitHorizontalScrollFrameWithScrollBar(scrollFrame, scrollBar)
+        AddonTbl.ScrollHelper.InitHorizontalScrollFrame(scrollFrame, scrollBar)
 
         scrollBar:ClearAllPoints()
         scrollBar:SetPoint("TOPLEFT", scrollFrame, "BOTTOMLEFT", 0, -3)
