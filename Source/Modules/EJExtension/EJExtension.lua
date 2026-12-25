@@ -84,7 +84,9 @@ local function EJ_OnShowHook()
         HookTabRefresh()
 
         -- A UI suite may re-chain the tabs later in the same OnShow.
-        RunNextFrame(EJExtension:LayoutTabs())
+        RunNextFrame(function()
+            EJExtension:LayoutTabs()
+        end)
     end
 
     -- Being closed, EncounterJournal remembers the last opened tab.

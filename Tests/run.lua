@@ -13,7 +13,10 @@ local SPECS = {
     "spec/DelvesData_spec.lua",
     "spec/GildedStash_spec.lua",
     "spec/UISkin_spec.lua",
-    "spec/SettingsCore_spec.lua"
+    "spec/SettingsCore_spec.lua",
+    "spec/Timing_spec.lua",
+    "spec/ProgressTracker_spec.lua",
+    "spec/GossipExtension_spec.lua"
 }
 
 for _, spec in ipairs(SPECS) do

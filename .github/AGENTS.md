@@ -81,7 +81,7 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 - [Source/Utility/ScrollUtilHelper.lua](Source/Utility/ScrollUtilHelper.lua) – scroll helper used by some UI frames.
 
 ### Settings and localization
-- [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `UISkin` matches addon frames to a UI suite (see [UISkin](#uiskin)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
+- [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `UISkin` matches addon frames to a UI suite (see [UISkin](#uiskin)). `Timing` provides restartable, cancellable timers and countdowns (see its [README](Libs/wow-utility/Source/Timing/README.md)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
 - [Source/Settings](Source/Settings) – Delve Companion's settings on top of `SettingsCore`.
   - `SettingsMain.lua` – `AddonSettings`: saves setup, migration, `Get`/`Set`.
   - `OptionsPage.lua` – all setting rows. `RootPage.lua` – content of the main page (slash commands, translators, links).
@@ -228,12 +228,13 @@ All Delves runtime data is owned by the `DelvesData` service ([Source/Services/D
 - Always pass save keys to `Get`/`Set` as local constants (`local ENABLED_SAVE_KEY = "minimapIconEnabled"`), never as strings, even for a single use. The only exception is `Source/Settings/OptionsPage.lua`, where the keys are introduced (a test enforces it).
 - To add a setting: add its default and annotation in `Data/Config.lua`, then a row in `Source/Settings/OptionsPage.lua`. Unknown keys raise an error.
 - `Libs/wow-utility` is a submodule: commit and push changes in that repository first, then update the pointer here ("Update wow-utility" VS Code task). It must never reference Delve Companion.
+- Use `AddonTbl.Timing` for any delay that can become stale (the frame hides, the event repeats, the player cancels), and cancel it in `OnHide`. Plain `C_Timer.After` is only for independent re-reads that check the current state when they run.
 - Optional dependency support is explicit: TomTom, MapPinEnhanced, ElvUI and EllesmereUI are detected at startup and used conditionally.
 - New frames that use Blizzard art or templates should get a `UISkin` recipe. Add it to `Recipes.lua` and call `UISkin:Apply` where the frame is created.
 - Delves data comes from `DelvesData` only. Don't cache Delve state in modules or write fields on `DelveRecord`s; add a provider instead.
 - `Libs/LibResetTracker-1.0` must stay independent from the addon (no `DelveCompanion` references), so it can be reused in other addons.
 - A test enforces that the shared `UISkin` stays independent from the addon. Inject addon-specific values through `UISkin:Init`; put addon frames' styling in `Recipes.lua`.
-- Run `lua Tests/run.lua` after changing services, settings, the libraries or the UISkin core.
+- Run `lua Tests/run.lua` after changing services, settings, the libraries, the shared `wow-utility` components, `ProgressTracker` or `GossipExtension`.
 
 ---
 

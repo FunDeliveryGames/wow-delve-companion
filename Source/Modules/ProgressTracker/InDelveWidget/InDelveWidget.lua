@@ -9,17 +9,21 @@ local Logger = DelveCompanion.Logger
 local Config = DelveCompanion.Config
 ---@type Lockit
 local Lockit = DelveCompanion.Lockit
+---@type Timing
+local Timing = AddonTbl.Timing
 
 --#region Constants
 
 ---@type string
 local ENABLED_SAVE_KEY = "inDelveWidgetEnabled"
+
+---@type number
+local SETUP_DELAY_SEC = 1
 --#endregion
 
 ---@class (exact) InDelveWidget
 ---@field frame InDelveWidgetFrame
----@field setupInProgress boolean Used to prevent double call of the setup which may occur due to the timer delay.
----@field setupToken number Used to invalidate stale delayed setup callbacks.
+---@field setupTimer TimingTimer Active while the delayed setup is pending.
 local InDelveWidget = {}
 DelveCompanion.InDelveWidget = InDelveWidget
 
@@ -39,7 +43,11 @@ end
 function InDelveWidget:Init()
     -- Logger:Log("[InDelveWidget] Init started...")
 
-    self.setupInProgress = false
+    -- Timer is required for a case when player switches between characters while one of them is in a Delve.
+    -- For unknown reason, the continent cannot be retrieved immediately logging back to the character in a Delve. And the widget gets broken.
+    self.setupTimer = Timing.NewTimer(SETUP_DELAY_SEC, function(isForced)
+        self:SetupWidget(isForced)
+    end)
 
     do
         ---@param owner InDelveWidget
@@ -113,49 +121,36 @@ function InDelveWidget:Refresh(isForced)
         return
     end
 
-    if self.setupInProgress then
+    -- The first request wins: repeated ones must not postpone the setup.
+    if not self.setupTimer:IsActive() then
+        self.setupTimer:Start(isForced)
+    end
+end
+
+--- Prepare and show the widget. Called after a delay, so the conditions are checked again.
+---@param self InDelveWidget
+---@param isForced boolean
+function InDelveWidget:SetupWidget(isForced)
+    local isStillEnabled = DelveCompanion.AddonSettings:Get(ENABLED_SAVE_KEY)
+    local isStillVisible = DelveCompanion.ProgressTracker.isDelveInProgress or IsAddOnOptionsShown()
+    if not isStillEnabled or not isStillVisible then
+        self:HideWidget()
         return
     end
 
-    self.setupInProgress = true
-    self.setupToken = (self.setupToken or 0) + 1
-    local token = self.setupToken
+    local record = DelveCompanion.DelvesData:Get(C_Map.GetBestMapForUnit("player"))
+    self.frame.delveExpansion = record and record.expansion or nil
+    self.frame.hasDundun = not DelveCompanion.Variables.isPTR and record and
+        (record.isBountiful and record.kind ~= DelveCompanion.Definitions.DelveKind.Labyrinth) or false
 
-    -- Timer is required for a case when player switches between characters while one of them is in a Delve.
-    -- For unknown reason, the continent cannot be retrieved immediately logging back to the character in a Delve. And the widget gets broken.
-    C_Timer.After(1,
-        function()
-            -- A newer setup bumps the token, so a cancelled timer cannot finish this one
-            if not self.setupInProgress or self.setupToken ~= token then
-                return
-            end
-
-            local isStillEnabled = DelveCompanion.AddonSettings:Get(ENABLED_SAVE_KEY)
-            local isStillVisible = DelveCompanion.ProgressTracker.isDelveInProgress or IsAddOnOptionsShown()
-            if not isStillEnabled or not isStillVisible then
-                self.setupInProgress = false
-                self:HideWidget()
-                return
-            end
-
-            local record = DelveCompanion.DelvesData:Get(C_Map.GetBestMapForUnit("player"))
-            self.frame.delveExpansion = record and record.expansion or nil
-            self.frame.hasDundun = not DelveCompanion.Variables.isPTR and record and
-                (record.isBountiful and record.kind ~= DelveCompanion.Definitions.DelveKind.Labyrinth) or false
-
-            self.frame:PrepareWidget(isForced)
-            self.frame:Show()
-
-            self.setupInProgress = false
-        end
-    )
+    self.frame:PrepareWidget(isForced)
+    self.frame:Show()
 end
 
 ---@param self InDelveWidget
 function InDelveWidget:HideWidget()
     -- Logger:Log("[InDelveWidget] Hide widget...")
 
-    self.setupInProgress = false
-    self.setupToken = (self.setupToken or 0) + 1
+    self.setupTimer:Cancel()
     self.frame:Hide()
 end

@@ -38,6 +38,9 @@ local ADDON_FILES = {
 Harness.SETTINGS_CORE_DIR = "Libs/wow-utility/Source/SettingsCore"
 Harness.SETTINGS_CORE_FILES = { "SettingsCore.lua", "Rows.lua", "Pages.lua", "RootPage.lua" }
 
+--- Shared timers.
+Harness.TIMING_DIR = "Libs/wow-utility/Source/Timing"
+
 local function ShallowCopy(tbl)
     local copy = {}
     for key, value in pairs(tbl) do
@@ -237,6 +240,12 @@ function HarnessMixin:LoadAddon()
         self:LoadFile(file, "DelveCompanion", self.addonTable)
     end
     return self.addonTable.DelveCompanion
+end
+
+--- Load the shared timers into an addon table.
+function HarnessMixin:LoadTiming(name, addonTable)
+    self:LoadFile(Harness.TIMING_DIR .. "/Timing.lua", name, addonTable)
+    return addonTable.Timing
 end
 
 --- Load the shared settings core into an addon table.

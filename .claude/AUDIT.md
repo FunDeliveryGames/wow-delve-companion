@@ -114,6 +114,9 @@ These panels compute their content in `OnShow`: ExpBar, BountifulFrame, Consumab
 **Direction:** the parent calls an explicit `panel:Refresh(context)` and passes the faction data down. `OnShow`/`OnHide` only register and unregister events.
 
 ### A5. Timing is handled with one-off `C_Timer.After` calls that can't be cancelled
+
+> **Status (2026-12-25): addressed.** Delays that can become stale use the shared `Timing` component ([Libs/wow-utility](../Libs/wow-utility/Source/Timing)): restartable, cancellable timers and countdowns. This fixes the auto-enter race, the exit cooldown, the lost event arguments and the unmerged bursts. Left as they are on purpose: the login and weekly-reset reads in `GildedStashFrame` and `DelvesData:HandleReset` (independent re-reads that check the current state when they run), and the `DelvesData` flush timer (already cancellable, needs a fixed window). The findings below describe the code before that change; line links point to the old code.
+
 Eight call sites delay work by 0.15–10 s to work around Blizzard timing:
 - [GossipExtension.lua:58](../Source/Modules/GossipExtension/GossipExtension.lua#L58)
 - [GossipExtension.lua:268](../Source/Modules/GossipExtension/GossipExtension.lua#L268)
@@ -346,6 +349,7 @@ These are only the changes with a large payoff, either because they remove a who
    - **Done (2026-12-25).** See the status note in A2.
 10. **Explicit view refresh (A4).** The parent calls `Refresh(context)` and passes the data down. `OnShow` only registers and unregisters events. This fixes the stale panels in the Delves encounter window.
 11. **Shared debounce/ticker utility (A5).** Use tokens to drop stale callbacks, and replace the 8 one-off timers.
+    - **Done (2026-12-25).** See the status note in A5.
 12. **BlizzardBridge (A6).**
     - One module owns every hook, write and internal call, and checks that each Blizzard function or frame field exists before using it.
     - Remove writes into Blizzard tables (`ScrollUtil`, `DelvesCompanionConfigurationFrame`, `JourneysFrame.expansionFilter`) wherever an addon-owned alternative exists.

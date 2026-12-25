@@ -9,6 +9,8 @@ local Logger = DelveCompanion.Logger
 local Config = DelveCompanion.Config
 ---@type Lockit
 local Lockit = DelveCompanion.Lockit
+---@type Timing
+local Timing = AddonTbl.Timing
 
 --#region Constants
 
@@ -20,8 +22,8 @@ local EVENT_FRAME_NAME = "DelveCompanionProgressTrackingFrame"
 ---@type number
 local SCENARIO_DELVE_TYPE = 8
 
----@type number
-local EVENT_PROCESSING_DELAY = 1
+---@type number Events are processed this long after the last event of the same kind.
+local EVENT_PROCESSING_DELAY_SEC = 1
 
 ---@type number
 local RESPAWN_SPELL = 433110
@@ -32,6 +34,7 @@ local EXIT_DELVE_STATIC_POPUP_ID = 424700
 
 ---@class (exact) ProgressTracker
 ---@field EventFrame Frame
+---@field eventTimers table<string, TimingTimer> One per event name, so different events never replace each other.
 ---@field isSubscribed boolean
 ---@field isDelveInProgress boolean
 ---@field lastSeenScenario string
@@ -44,21 +47,47 @@ local baseEvents = {
     "DISPLAY_EVENT_TOAST_LINK"
 }
 
+--- Whether the `DISPLAY_EVENT_TOAST_LINK` toast tells about the activated respawn.
+---@param link string
+---@return boolean
+local function IsRespawnToast(link)
+    return string.match(link, RESPAWN_SPELL) ~= nil
+end
+
+---@param self ProgressTracker
+---@param eventName string
+---@return TimingTimer
+function ProgressTracker:GetEventTimer(eventName)
+    local timer = self.eventTimers[eventName]
+    if not timer then
+        timer = Timing.NewTimer(EVENT_PROCESSING_DELAY_SEC, function(...)
+            self:ProcessEvent(eventName, ...)
+        end)
+        self.eventTimers[eventName] = timer
+    end
+
+    return timer
+end
+
 ---@param self ProgressTracker
 function ProgressTracker:Init()
     -- Logger:Log("[ProgressTracker] Init started...")
+
+    self.eventTimers = {}
 
     local frame = CreateFrame("Frame", EVENT_FRAME_NAME, UIParent)
     frame:RegisterEvent("SCENARIO_UPDATE")
 
     ---@param owner Frame
     ---@param eventName string
-    ---@param arg1 any
     ---@param ... any
-    local function ProcessEventInternal(owner, eventName, arg1, ...)
-        C_Timer.After(EVENT_PROCESSING_DELAY, function(...)
-            self:ProcessEvent(eventName, arg1, ...)
-        end)
+    local function ProcessEventInternal(owner, eventName, ...)
+        -- Other toasts are skipped here, so they can't replace the pending one about the respawn.
+        if eventName == "DISPLAY_EVENT_TOAST_LINK" and not IsRespawnToast(...) then
+            return
+        end
+
+        self:GetEventTimer(eventName):Start(...)
     end
 
     frame:SetScript("OnEvent", ProcessEventInternal)
@@ -102,7 +131,7 @@ function ProgressTracker:UpdateDelveStatus()
 end
 
 ---@param self ProgressTracker
-function ProgressTracker:ProcessEvent(eventName, arg1, ...)
+function ProgressTracker:ProcessEvent(eventName, ...)
     -- Logger:Log("[ProgressTracker] Processing event: %s", eventName)
 
     self:UpdateDelveStatus()
@@ -123,11 +152,10 @@ function ProgressTracker:ProcessEvent(eventName, arg1, ...)
             EventRegistry:TriggerEvent(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_COMPLETED)
         end
     elseif eventName == "DISPLAY_EVENT_TOAST_LINK" then
-        if string.match(arg1, RESPAWN_SPELL) ~= nil then
-            EventRegistry:TriggerEvent(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_RESPAWN_ACTIVATED)
+        -- Only the respawn toast gets here.
+        EventRegistry:TriggerEvent(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_RESPAWN_ACTIVATED)
 
-            self.EventFrame:UnregisterEvent("DISPLAY_EVENT_TOAST_LINK")
-        end
+        self.EventFrame:UnregisterEvent("DISPLAY_EVENT_TOAST_LINK")
     elseif eventName == "ZONE_CHANGED_NEW_AREA" then
         if self.lastSeenScenario == SCENARIO_DELVE_TYPE and not self.isDelveInProgress then
             FrameUtil.UnregisterFrameForEvents(self.EventFrame, baseEvents)

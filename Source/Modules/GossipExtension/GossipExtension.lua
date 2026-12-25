@@ -9,6 +9,8 @@ local Logger = DelveCompanion.Logger
 local Config = DelveCompanion.Config
 ---@type Lockit
 local Lockit = DelveCompanion.Lockit
+---@type Timing
+local Timing = AddonTbl.Timing
 
 --#region Constants
 
@@ -40,10 +42,12 @@ local AUTO_ENTER_CHECKBOX_PARENT_KEY = "AutoEnterCheckbox"
 ---@type string
 local AUTO_EXIT_CHECKBOX_PARENT_KEY = "AutoExitCheckbox"
 
+---@type number Delay before processing a shown window, so that Blizzard's frame is set up.
+local EVENT_PROCESSING_DELAY_SEC = 0.25
 ---@type number
 local AUTO_ENTER_COUNTDOWN_TICK_SEC = 1
----@type number
-local EXIT_TIMER_SEC = 10
+---@type number No auto enter for this long after leaving a Delve.
+local EXIT_COOLDOWN_SEC = 10
 --#endregion
 
 ---@class (exact) GossipExtension
@@ -53,8 +57,10 @@ local EXIT_TIMER_SEC = 10
 ---@field CancelAutoEnterButton Button
 ---@field AutoEnterCheckbox CheckButton
 ---@field AutoExitCheckbox CheckButton
----@field autoEnterCancelled boolean
----@field exitTimer boolean
+---@field autoEnterCancelled boolean The player cancelled auto enter. Stays set until the picker is hidden.
+---@field eventTimer TimingTimer
+---@field autoEnterCountdown TimingCountdown
+---@field exitCooldown TimingTimer Auto enter is blocked while it's active.
 local GossipExtension = {}
 DelveCompanion.GossipExtension = GossipExtension
 
@@ -62,17 +68,39 @@ DelveCompanion.GossipExtension = GossipExtension
 function GossipExtension:Init()
     -- Logger:Log("[GossipExtension] Init started...")
 
-    self.exitTimer = false
     self.isDiffPickerSetupDone = false
+    self.autoEnterCancelled = false
+
+    self.autoEnterCountdown = Timing.NewCountdown(AUTO_ENTER_COUNTDOWN_TICK_SEC,
+        function(remainingSec)
+            if self:IsEnteringPossible() then
+                -- Logger:Log("[GossipExtension] Auto Enter countdown: %d.", remainingSec)
+                self:UpdateEnterButton(remainingSec)
+            else
+                self:StopAutoEnter()
+            end
+        end,
+        function(tier)
+            self:EnterDelve(tier)
+        end)
+    self.exitCooldown = Timing.NewTimer(EXIT_COOLDOWN_SEC, function()
+        -- Logger:Log("[GossipExtension] Exit cooldown finished")
+    end)
 
     do
+        self.eventTimer = Timing.NewTimer(EVENT_PROCESSING_DELAY_SEC, function(...)
+            self:ProcessEvent(...)
+        end)
+
         local frame = CreateFrame("Frame", EVENT_FRAME_NAME, UIParent)
         frame:RegisterEvent("PLAYER_INTERACTION_MANAGER_FRAME_SHOW")
 
-        frame:SetScript("OnEvent", function(owner, eventName, arg1, ...)
-            C_Timer.After(0.25, function(...)
-                self:ProcessEvent(eventName, arg1, ...)
-            end)
+        frame:SetScript("OnEvent", function(owner, eventName, interactionType, ...)
+            -- Other windows are skipped here, so they can't replace a pending one that matters.
+            if interactionType == Enum.PlayerInteractionType.Gossip
+                or interactionType == Enum.PlayerInteractionType.TieredEntrance then
+                self.eventTimer:Start(eventName, interactionType, ...)
+            end
         end)
         self.eventFrame = frame
     end
@@ -80,7 +108,7 @@ function GossipExtension:Init()
     do
         ---@param owner GossipExtension
         local function OnDelveExited(owner)
-            owner:StartExitTimer()
+            owner:StartExitCooldown()
         end
 
         EventRegistry:RegisterCallback(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_EXITED,
@@ -142,6 +170,7 @@ function GossipExtension:ProcessEvent(eventName, interactionType, ...)
                 self.AutoEnterCheckbox:SetShown(not isNemesis)
                 self.AutoEnterCheckbox:SetChecked(DelveCompanion.AddonSettings:Get(AUTO_ENTER_SAVE_KEY))
             end
+            self.autoEnterCountdown:Cancel()
             self:UpdateEnterButton(0)
             self.LootInfoButton:SetShown(not isNemesis)
 
@@ -157,7 +186,7 @@ function GossipExtension:ProcessEvent(eventName, interactionType, ...)
 
                 local canEnter = not isNemesis
                     and not DelveCompanion.ProgressTracker.isDelveInProgress
-                    and not self.exitTimer
+                    and not self.exitCooldown:IsActive()
                     and self:CanAutoEnter(tier, isBountiful)
 
                 if canEnter then
@@ -187,17 +216,23 @@ function GossipExtension:SetupDiffPicker()
     self:CreateAutoEnterCheckbox() -- 2nd
 
     DelvesDifficultyPickerFrame:HookScript("OnHide", function()
-        self.exitTimer = false
-        self.autoEnterCancelled = false
-
-        self.LootInfoButton:Hide()
-        DelveCompanion:GetLootInfoFrame():Hide()
-        self.CancelAutoEnterButton:Hide()
-        self.AutoEnterCheckbox:Hide()
-        self.AutoExitCheckbox:Hide()
+        self:OnDiffPickerHidden()
     end)
 
     self.isDiffPickerSetupDone = true
+end
+
+---@param self GossipExtension
+function GossipExtension:OnDiffPickerHidden()
+    self.autoEnterCountdown:Cancel()
+    self.exitCooldown:Cancel()
+    self.autoEnterCancelled = false
+
+    self.LootInfoButton:Hide()
+    DelveCompanion:GetLootInfoFrame():Hide()
+    self.CancelAutoEnterButton:Hide()
+    self.AutoEnterCheckbox:Hide()
+    self.AutoExitCheckbox:Hide()
 end
 
 -- Determine which Delve player is going to enter, and refresh its data (it may be stale, e.g. after a daily reset).
@@ -243,7 +278,7 @@ end
 ---@param self GossipExtension
 function GossipExtension:IsEnteringPossible()
     return DelvesDifficultyPickerFrame:IsShown()
-        and not self.exitTimer
+        and not self.exitCooldown:IsActive()
         and not self.autoEnterCancelled
 end
 
@@ -287,17 +322,18 @@ function GossipExtension:EnterWithDelay(delaySec, tier)
         return
     end
 
-    -- Logger:Log("[GossipExtension] Auto Enter countdown: %d.", delaySec)
-    self:UpdateEnterButton(delaySec)
+    self.autoEnterCountdown:Start(delaySec, tier)
+end
 
-    delaySec = delaySec - AUTO_ENTER_COUNTDOWN_TICK_SEC
-    C_Timer.After(AUTO_ENTER_COUNTDOWN_TICK_SEC, function(cb)
-        if delaySec > 0 then
-            self:EnterWithDelay(delaySec, tier)
-        else
-            self:EnterDelve(tier)
-        end
-    end)
+-- Stop the running countdown, if any, and restore the enter button.
+---@param self GossipExtension
+function GossipExtension:StopAutoEnter()
+    if not self.autoEnterCountdown:IsActive() then
+        return
+    end
+
+    self.autoEnterCountdown:Cancel()
+    self:UpdateEnterButton(0)
 end
 
 ---@param self GossipExtension
@@ -314,14 +350,10 @@ function GossipExtension:EnterDelve(tier)
 end
 
 ---@param self GossipExtension
-function GossipExtension:StartExitTimer()
-    self.exitTimer = true
-    -- Logger:Log("[GossipExtension] Start Exit timer for: %d seconds.", EXIT_TIMER_SEC)
-
-    C_Timer.After(EXIT_TIMER_SEC, function(cb)
-        self.exitTimer = false
-        -- Logger:Log("[GossipExtension]  Exit timer finished")
-    end)
+function GossipExtension:StartExitCooldown()
+    -- Logger:Log("[GossipExtension] Start Exit cooldown for: %d seconds.", EXIT_COOLDOWN_SEC)
+    self:StopAutoEnter()
+    self.exitCooldown:Start()
 end
 
 ---@param self GossipExtension
@@ -348,6 +380,7 @@ end
 ---@param self GossipExtension
 function GossipExtension:CancelAutoEnter()
     self.autoEnterCancelled = true
+    self.autoEnterCountdown:Cancel()
     self.CancelAutoEnterButton:Hide()
     self:UpdateEnterButton(0)
 end

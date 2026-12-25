@@ -9,6 +9,8 @@ local Logger = DelveCompanion.Logger
 local Config = DelveCompanion.Config
 ---@type Lockit
 local Lockit = DelveCompanion.Lockit
+---@type Timing
+local Timing = AddonTbl.Timing
 
 --#region Constants
 
@@ -20,6 +22,9 @@ local LAYOUT_SAVE_KEY = "inDelveWidgetLayout"
 local POINT_SAVE_KEY = "inDelveWidgetPoint"
 ---@type string
 local SCALE_SAVE_KEY = "inDelveWidgetScale"
+
+---@type number The refresh runs this long after the last bag update, so bursts are merged.
+local BAG_REFRESH_DELAY_SEC = 0.5
 
 ---@class (exact) DelveRespawnState
 ---@field Unknown number  -- Used for Reload UI and Logout cases in the midst of the Delve because there is no way to retrieve respawn state from the WoW API.
@@ -64,7 +69,7 @@ local EDIT_MODE_LAYOUT =
 ---@field hasDundun boolean
 ---@field delveExpansion number
 ---@field respawnState DelveRespawnState
----@field refreshToken number
+---@field refreshTimer TimingTimer
 ---@field Lure InDelveWidgetItem
 ---@field Map InDelveWidgetItem
 ---@field Radar InDelveWidgetItem
@@ -77,6 +82,9 @@ function DelveCompanion_InDelveWidgetFrameMixin:OnLoad()
     -- Logger:Log("[InDelveWidgetFrame] OnLoad start")
 
     self:ResetWidget()
+    self.refreshTimer = Timing.NewTimer(BAG_REFRESH_DELAY_SEC, function()
+        self:Refresh()
+    end)
 
     -- Prepare widget buttons
     do
@@ -191,20 +199,7 @@ end
 function DelveCompanion_InDelveWidgetFrameMixin:OnEvent(event, ...)
     -- Logger:Log("[InDelveWidgetFrame] OnEvent start")
 
-    if not self:IsShown() then
-        return
-    end
-
-    self.refreshToken = (self.refreshToken or 0) + 1
-    local token = self.refreshToken
-
-    C_Timer.After(0.5, function()
-        if not self:IsShown() or self.refreshToken ~= token then
-            return
-        end
-
-        self:Refresh()
-    end)
+    self.refreshTimer:Start()
 end
 
 ---@param self InDelveWidgetFrame
@@ -219,6 +214,7 @@ function DelveCompanion_InDelveWidgetFrameMixin:OnHide()
     self:ResetWidget()
 
     self:UnregisterEvent("BAG_UPDATE")
+    self.refreshTimer:Cancel()
 end
 
 ---@param self InDelveWidgetFrame

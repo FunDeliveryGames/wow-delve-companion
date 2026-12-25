@@ -9,8 +9,17 @@ local Logger = DelveCompanion.Logger
 local Config = DelveCompanion.Config
 ---@type Lockit
 local Lockit = DelveCompanion.Lockit
+---@type Timing
+local Timing = AddonTbl.Timing
+
+--#region Constants
+
+---@type number The update runs this long after the last bag or currency event, so bursts are merged.
+local UPDATE_DELAY_SEC = 0.5
+--#endregion
 
 ---@class (exact) DelveEncounterConsumablesFrame : DelveEncounterConsumablesFrameXml
+---@field updateTimer TimingTimer
 DelveCompanion_DelveEncounterConsumablesFrameMixin = {}
 
 --- Update consumables with the actual player's state.
@@ -127,6 +136,10 @@ end
 function DelveCompanion_DelveEncounterConsumablesFrameMixin:OnLoad()
     -- Logger:Log("[DelveEncounterConsumablesFrame] OnLoad start")
 
+    self.updateTimer = Timing.NewTimer(UPDATE_DELAY_SEC, function()
+        self:UpdateConsumables()
+    end)
+
     local defs = DelveCompanion.Definitions
     do
         local widget = self.Keys
@@ -169,9 +182,7 @@ end
 function DelveCompanion_DelveEncounterConsumablesFrameMixin:OnEvent(event, ...)
     -- Logger:Log("[DelveEncounterConsumablesFrame] OnEvent start")
 
-    C_Timer.After(0.5, function()
-        self:UpdateConsumables()
-    end)
+    self.updateTimer:Start()
 end
 
 ---@param self DelveEncounterConsumablesFrame
@@ -190,6 +201,7 @@ function DelveCompanion_DelveEncounterConsumablesFrameMixin:OnHide()
 
     self:UnregisterEvent("CURRENCY_DISPLAY_UPDATE")
     self:UnregisterEvent("BAG_UPDATE")
+    self.updateTimer:Cancel()
 end
 
 --#region XML Annotations
