@@ -199,7 +199,7 @@ One feature can also be split across several modules. Auto-exit has its setting 
 - **Dead.**
   - Definitions: `Definitions.CompanionWidgetLayout`, `DependencyAddonName.rio`, `Events.DELVE_INSTANCE_BUTTON_CLICK`.
   - Lockit keys: `UI_SETTING_COMPANION_CONFIG_*`, `UI_SETTING_GV_DETAILS_*`, `UI_SETTING_DASHBOARD_OVERVIEW_*`, `UI_GILDED_STASH_CANNOT_RETRIEVE_DATA_TWW`. All of these are still being translated in 5 locale files.
-- **Design.** All 10 regular Midnight delves share `gildedStashUiWidgetID = 7591` ([Config.lua:501](../Data/Config.lua#L501)), so GildedStash's per-delve lookup loop is redundant; one ID per expansion would be clearer.
+- **Design.** *(Resolved 2026-12-25)* All 10 regular Midnight delves share `gildedStashUiWidgetID = 7591` ([Config.lua:501](../Data/Config.lua#L501)), so GildedStash's per-delve lookup loop is redundant; one ID per expansion would be clearer.
 - **Note.** The TOC declares `Category-esMX`, but `esES.lua` returns early for every locale except `esES`, so `esMX` clients get English.
 
 ### Settings (SettingsMain / SettingsFrame)
@@ -226,12 +226,12 @@ One feature can also be split across several modules. Auto-exit has its setting 
 ### DelveEncounter (+ Bountiful, Consumables, GildedStash, Companion)
 - See A4: `Show()` used as a refresh, a stale ConfigPanel, and children reaching into the parent singleton.
 - See A6 for the write into `DelvesCompanionConfigurationFrame`. It's there because the addon reuses Blizzard's `CompanionConfigSlotTemplate`, whose mixin reads that global frame.
-- **Bug *(verified)*.** GildedStash parses the localized spell tooltip with `strmatch(desc, GENERIC_FRACTION_STRING)` and then reads fixed character offsets ([GildedStashFrame.lua:131](../Source/Modules/EJExtension/DelveEncounter/GildedStash/GildedStashFrame.lua#L131)). `GENERIC_FRACTION_STRING` is a format string. Used as a pattern, `"%d/%d"` only matches single digits:
+- **Bug *(verified)*.** *(Resolved 2026-12-25)* GildedStash parses the localized spell tooltip with `strmatch(desc, GENERIC_FRACTION_STRING)` and then reads fixed character offsets ([GildedStashFrame.lua:131](../Source/Modules/EJExtension/DelveEncounter/GildedStash/GildedStashFrame.lua#L131)). `GENERIC_FRACTION_STRING` is a format string. Used as a pattern, `"%d/%d"` only matches single digits:
   - In my test, `"10/12"` came back as `"0/1"`.
   - In any locale that puts spaces around `/` or formats the fraction differently, the match returns `nil`. The following `strsub(nil)` then errors in both `Refresh` and the tooltip hook.
 
   Use `(%d+)%s*/%s*(%d+)` and check the result.
-- **Risk.** GildedStash shows its widgets from a 0.15 s timer even if the panel was hidden in the meantime ([:52](../Source/Modules/EJExtension/DelveEncounter/GildedStash/GildedStashFrame.lua#L52)). `ErrorLabel` is hard-wired to the Midnight message ([:33](../Source/Modules/EJExtension/DelveEncounter/GildedStash/GildedStashFrame.lua#L33)).
+- **Risk.** *(Resolved 2026-12-25)* The timer is gone; `ErrorLabel` is still Midnight-only. GildedStash shows its widgets from a 0.15 s timer even if the panel was hidden in the meantime ([:52](../Source/Modules/EJExtension/DelveEncounter/GildedStash/GildedStashFrame.lua#L52)). `ErrorLabel` is hard-wired to the Midnight message ([:33](../Source/Modules/EJExtension/DelveEncounter/GildedStash/GildedStashFrame.lua#L33)).
 - **ConsumablesFrame:**
   - **Bug (minor).** It starts a new 0.5 s timer on every event, without merging them or checking visibility ([ConsumablesFrame.lua:128](../Source/Modules/EJExtension/DelveEncounter/Consumables/ConsumablesFrame.lua#L128)).
   - **Dead.** The `self.Shards.frameType == Item` branch can never be true; `frameType` is set to Currency two lines above ([:60](../Source/Modules/EJExtension/DelveEncounter/Consumables/ConsumablesFrame.lua#L60)).

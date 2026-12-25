@@ -71,6 +71,8 @@ function Harness.New()
         activeDelvePois = {},
         unavailableZones = {},
         variants = {},
+        spellWidgets = {},                                     -- Widget ID -> tooltip of SpellDisplay widgets.
+        playerMap = nil,
         achievements = {},
         secretValues = {}
     }
@@ -397,6 +399,13 @@ function HarnessMixin:CreateEnv()
 
     local callbacks = {}
     env.EventRegistry = {
+        RegisterFrameEventAndCallback = function(_, event, func, owner)
+            local frame = env.CreateFrame()
+            frame:RegisterEvent(event)
+            frame:SetScript("OnEvent", function(_, _, ...)
+                func(owner or func, ...)
+            end)
+        end,
         RegisterCallback = function(_, event, func, owner)
             callbacks[event] = callbacks[event] or {}
             callbacks[event][owner or func] = { func = func, owner = owner }
@@ -427,6 +436,7 @@ function HarnessMixin:CreateEnv()
     env.LE_EXPANSION_MIDNIGHT = 11
     env.LE_EXPANSION_LEVEL_CURRENT = 11
     env.Enum = {
+        UIMapType = { Continent = 2, Zone = 3 },
         ItemQuality = { Rare = 3, Epic = 4, Legendary = 5, Artifact = 6 },
         UIWidgetVisualizationType = { TextWithState = 8 }
     }
@@ -435,7 +445,16 @@ function HarnessMixin:CreateEnv()
     env.CRITERIA_NOT_COMPLETED = "Not Completed"
 
     -- Maps and POIs.
+    env.MapUtil = {
+        IsMapTypeZone = function(mapID)
+            local info = world.maps[mapID]
+            return info ~= nil and info.mapType == env.Enum.UIMapType.Zone
+        end
+    }
     env.C_Map = {
+        GetBestMapForUnit = function()
+            return world.playerMap
+        end,
         GetMapInfo = function(mapID)
             local info = world.maps[mapID]
             if info then
@@ -471,6 +490,10 @@ function HarnessMixin:CreateEnv()
         end
     }
     env.C_UIWidgetManager = {
+        GetSpellDisplayVisualizationInfo = function(widgetID)
+            local tooltip = world.spellWidgets[widgetID]
+            return tooltip and { spellInfo = { tooltip = tooltip } } or nil
+        end,
         GetAllWidgetsBySetID = function(setID)
             if world.variants[setID] == nil then
                 return nil

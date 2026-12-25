@@ -113,6 +113,8 @@ This module hooks into the existing Delve Encounter window that Blizzard already
 - UI panels for Bountiful reward info, consumables, and Gilded Stash data;
 - a loot info button that opens a dedicated loot information frame.
 
+Gilded Stash progress is saved per character (`DelveCompanionCharacterData.gildedStash`) and only rendered by its frame. It is read once per week, and updated on `DELVE_EXITED`, after the weekly reset (LibResetTracker) and on login. These triggers are registered at file scope in `GildedStashFrame.lua`, because the frame itself exists only after the Encounter Journal loads. Reading works only in zones of the current expansion.
+
 Agent note: this is the place to look for UI extensions tied to the built-in Delve encounter view.
 
 ### 3) Gossip extension

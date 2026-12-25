@@ -60,15 +60,24 @@ Config.DEFAULT_ACCOUNT_DATA = {
     uiSkinEnabled = false
 }
 
+--- Saved weekly progress of [Gilded Stash](https://www.wowhead.com/spell=1216211/gilded-stash). Empty until retrieved.
+---@class (exact) GildedStashSave
+---@field updatedAt number? Server time of the last successful read.
+---@field collected number? Number of stashes looted this week.
+---@field max number? Weekly cap of stashes.
+---@field tooltip string? Localized description displayed in the tooltip.
+
 --- Character Save Data
 ---@class (exact) DelveCompanionCharacterData
 ---@field keysCapTooltipEnabled boolean Whether to display extra info in tooltips. Bad naming, affects all tooltips, not only Restored Coffer Key.
 ---@field ldbIconData {hide : boolean} Used by LDBIcon to keep parameters of the minimap icon.
+---@field gildedStash GildedStashSave Weekly progress of Gilded Stash.
 Config.DEFAULT_CHARACTER_DATA = {
     keysCapTooltipEnabled = true,
     ldbIconData = {
         hide = true
-    }
+    },
+    gildedStash = {}
 }
 --#endregion
 
@@ -143,6 +152,13 @@ Config.BOUNTY_MAP_QUEST = 86371
 
 --#region Gilded Stash
 
+---@type number[] UIWidget IDs of [Gilded Stash](https://wago.tools/db2/UiWidget). Different Delves use different widgets, and updates add new ones.
+Config.GILDED_STASH_UI_WIDGET_IDS = {
+    7591,
+    8227,
+    8387
+}
+
 ---@type number Spell ID of [Gilded Stash](https://www.wowhead.com/spell=1216211/gilded-stash).
 Config.GILDED_STASH_SPELL_CODE = 1216211
 
@@ -178,6 +194,7 @@ Config.AFFIX_DUNDUN_OPTION_IDS = {
 }
 --#endregion
 
+
 ---@type table<number, number> Quest ID required to unlock a Companion.
 Config.COMPANION_UNLOCK_QUEST = {
     [LE_EXPANSION_WAR_WITHIN] = 78464,
@@ -189,8 +206,8 @@ Config.COMPANION_UNLOCK_QUEST = {
 
 ---@type table<number, number> [uiMapID](https://warcraft.wiki.gg/wiki/UiMapID) of continents with delves by expansion.
 Config.DELVE_CONTINENTS = {
-    [LE_EXPANSION_WAR_WITHIN] = 2274,
-    [LE_EXPANSION_MIDNIGHT] = 2537
+    [LE_EXPANSION_WAR_WITHIN] = 2274, -- Khaz Algar
+    [LE_EXPANSION_MIDNIGHT] = 2537    -- Quel'Thalas
 }
 
 ---@type table<number, number[]> List of [uiMapIDs](https://warcraft.wiki.gg/wiki/UiMapID) which contain Delves.
@@ -235,7 +252,6 @@ table.insert(Config.DELVE_MAPS[LE_EXPANSION_MIDNIGHT], DelveCompanion.Variables.
 ---@class (exact) DelveConfig
 ---@field uiMapID number Delve [uiMapID](https://warcraft.wiki.gg/wiki/UiMapID).
 ---@field poiIDs {regular: number, bountiful: number?} Delve [areaPoiIDs](https://wago.tools/db2/areapoi).
----@field gildedStashUiWidgetID number? [UiWidgetID](https://wago.tools/db2/UiWidget) used to retrieve information about [Gilded Stash](https://www.wowhead.com/spell=1216211/gilded-stash) weekly progress.
 ---@field atlasBgID string [AtlasID](https://warcraft.wiki.gg/wiki/AtlasID) used to get Delve's background texture. These are grouped into separate atlases for major patches.
 ---@field achievements DelveConfigAchievements Achievement IDs related to the Delve.
 ---@field coordinates MapCoord? Delve entrance coordinates. Used primarly for Boss Delves and non-Blizzard waypoints (e.g. TomTom).
@@ -252,7 +268,6 @@ Config.DELVES_CONFIG = {
                 regular = 7863,
                 bountiful = 7787
             },
-            gildedStashUiWidgetID = 6723,
             atlasBgID = "delve-entrance-background-earthcrawl-mines",
             achievements = {
                 chest = 40806,
@@ -266,7 +281,6 @@ Config.DELVES_CONFIG = {
                 regular = 7864,
                 bountiful = 7779
             },
-            gildedStashUiWidgetID = 6728,
             atlasBgID = "delve-entrance-background-fungal-folly",
             achievements = {
                 chest = 40803,
@@ -280,7 +294,6 @@ Config.DELVES_CONFIG = {
                 regular = 7865,
                 bountiful = 7781
             },
-            gildedStashUiWidgetID = 6719,
             atlasBgID = "delve-entrance-background-kriegvals-rest",
             achievements = {
                 chest = 40807,
@@ -294,7 +307,6 @@ Config.DELVES_CONFIG = {
                 regular = 7866,
                 bountiful = 7782
             },
-            gildedStashUiWidgetID = 6720,
             atlasBgID = "delve-entrance-background-the-waterworks",
             achievements = {
                 chest = 40816,
@@ -308,7 +320,6 @@ Config.DELVES_CONFIG = {
                 regular = 7867,
                 bountiful = 7788
             },
-            gildedStashUiWidgetID = 6724,
             atlasBgID = "delve-entrance-background-the-dread-pit",
             achievements = {
                 chest = 40812,
@@ -322,7 +333,6 @@ Config.DELVES_CONFIG = {
                 regular = 8143,
                 bountiful = 8181
             },
-            gildedStashUiWidgetID = 6659,
             atlasBgID = "delve-entrance-background-the-undermine",
             achievements = {
                 chest = 41100,
@@ -336,7 +346,6 @@ Config.DELVES_CONFIG = {
                 regular = 7870,
                 bountiful = 7783
             },
-            gildedStashUiWidgetID = 6721,
             atlasBgID = "delve-entrance-background-the-sinkhole",
             achievements = {
                 chest = 40813,
@@ -350,7 +359,6 @@ Config.DELVES_CONFIG = {
                 regular = 7868,
                 bountiful = 7785
             },
-            gildedStashUiWidgetID = 6727,
             atlasBgID = "delve-entrance-background-nightfall-sanctum",
             achievements = {
                 chest = 40809,
@@ -364,7 +372,6 @@ Config.DELVES_CONFIG = {
                 regular = 7869,
                 bountiful = 7780
             },
-            gildedStashUiWidgetID = 6729,
             atlasBgID = "delve-entrance-background-mycomancer-cavern",
             achievements = {
                 chest = 40808,
@@ -378,7 +385,6 @@ Config.DELVES_CONFIG = {
                 regular = 7871,
                 bountiful = 7789
             },
-            gildedStashUiWidgetID = 6725,
             atlasBgID = "delve-entrance-background-skittering-breach",
             achievements = {
                 chest = 40810,
@@ -392,7 +398,6 @@ Config.DELVES_CONFIG = {
                 regular = 7874,
                 bountiful = 7790
             },
-            gildedStashUiWidgetID = 6726,
             atlasBgID = "delve-entrance-background-the-spiral-weave",
             achievements = {
                 chest = 40814,
@@ -406,7 +411,6 @@ Config.DELVES_CONFIG = {
                 regular = 7872,
                 bountiful = 7786
             },
-            gildedStashUiWidgetID = 6794,
             atlasBgID = "delve-entrance-background-the-underkeep",
             achievements = {
                 chest = 40815,
@@ -420,7 +424,6 @@ Config.DELVES_CONFIG = {
                 regular = 7873,
                 bountiful = 7784
             },
-            gildedStashUiWidgetID = 6722,
             atlasBgID = "delve-entrance-background-tak-rethan-abyss",
             achievements = {
                 chest = 40811,
@@ -434,7 +437,6 @@ Config.DELVES_CONFIG = {
                 regular = 8140,
                 bountiful = 8246
             },
-            gildedStashUiWidgetID = 6718,
             atlasBgID = "delves-entrance-background-sewers",
             achievements = {
                 chest = 41101,
@@ -448,7 +450,6 @@ Config.DELVES_CONFIG = {
                 regular = 8274,
                 bountiful = 8273
             },
-            gildedStashUiWidgetID = 7193,
             atlasBgID = "delve-entrance-background-Archival-Assault",
             achievements = {
                 chest = 42679,
@@ -521,7 +522,6 @@ Config.DELVES_CONFIG = {
                 regular = 8435,
                 bountiful = 8436
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-gulf-of-memory",
             achievements = {
                 chest = 61898,
@@ -535,7 +535,6 @@ Config.DELVES_CONFIG = {
                 regular = 8427,
                 bountiful = 8428
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-parhelion-plaza",
             achievements = {
                 chest = 61893,
@@ -549,7 +548,6 @@ Config.DELVES_CONFIG = {
                 regular = 8443,
                 bountiful = 8444
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-atal-aman",
             achievements = {
                 chest = 61863,
@@ -563,7 +561,6 @@ Config.DELVES_CONFIG = {
                 regular = 8425,
                 bountiful = 8426
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-collegiate-calamity",
             achievements = {
                 chest = 61894,
@@ -577,7 +574,6 @@ Config.DELVES_CONFIG = {
                 regular = 8431,
                 bountiful = 8432
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-shadowguard-point",
             achievements = {
                 chest = 61900,
@@ -591,7 +587,6 @@ Config.DELVES_CONFIG = {
                 regular = 8433,
                 bountiful = 8434
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-the-grudge-pit",
             achievements = {
                 chest = 61897,
@@ -605,7 +600,6 @@ Config.DELVES_CONFIG = {
                 regular = 8441,
                 bountiful = 8442
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-twilight-crypts",
             achievements = {
                 chest = 61896,
@@ -619,7 +613,6 @@ Config.DELVES_CONFIG = {
                 regular = 8437,
                 bountiful = 8438
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-the-shadow-enclave",
             achievements = {
                 chest = 61892,
@@ -633,7 +626,6 @@ Config.DELVES_CONFIG = {
                 regular = 8439,
                 bountiful = 8440
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-the-darkway",
             achievements = {
                 chest = 61895,
@@ -647,7 +639,6 @@ Config.DELVES_CONFIG = {
                 regular = 8429,
                 bountiful = 8430
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-sunkiller-sanctum",
             achievements = {
                 chest = 61899,
@@ -680,7 +671,6 @@ Config.DELVES_CONFIG = {
                 regular = 8761,
                 bountiful = 8760
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-ulatek02",
             achievements = {
                 chest = 63170,
@@ -694,7 +684,6 @@ Config.DELVES_CONFIG = {
                 regular = 8764,
                 bountiful = 8763
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-ulatek01",
             achievements = {
                 chest = 63171,
@@ -753,7 +742,6 @@ if DelveCompanion.Variables.isPTR then
                 regular = 8817,
                 bountiful = 9018
             },
-            gildedStashUiWidgetID = 7591,
             atlasBgID = "delve-entrance-background-coreway-descent",
             achievements = {
                 chest = 64379,

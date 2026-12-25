@@ -3,33 +3,220 @@ local _, AddonTbl = ...
 ---@type DelveCompanion
 local DelveCompanion = AddonTbl.DelveCompanion
 
----@type Logger
-local Logger = DelveCompanion.Logger
 ---@type Config
 local Config = DelveCompanion.Config
 ---@type Lockit
 local Lockit = DelveCompanion.Lockit
+---@type Logger
+local Logger = DelveCompanion.Logger
 
----@class (exact) GildedStashWidgetState
----@field error number
----@field locked number
----@field info number
-local WidgetState = {
-    error = 1,
-    locked = 2,
-    info = 3
-}
+local LRT = LibStub("LibResetTracker-1.0")
+
+--#region Constants
+
+---@type number[] Delays after the weekly reset before reading the progress. Server data updates a little after the reset itself.
+local RESET_RETRIEVE_DELAYS_SEC = { 5, 60 }
+
+---@type number Delay after a loading screen before reading the progress, so that map and widget data are available.
+local ENTERING_WORLD_DELAY_SEC = 2
+--#endregion
+
+--- The only instance of the frame. `nil` until the Encounter Journal is loaded.
+---@type DelveEncounterGildedStashFrame?
+local stashFrame = nil
+
+--#region Data
+-- The progress is read once per week and kept in the character save. It's updated upon leaving a Delve.
+-- This part works without the frame, because the Encounter Journal may not be loaded yet.
+
+--- The widget has data only while the player is in a zone of the current expansion's continent.
+---@return boolean
+local function CanRetrieveStash()
+    local currentMap = C_Map.GetBestMapForUnit("player")
+    if not (currentMap and MapUtil.IsMapTypeZone(currentMap)) then
+        return false
+    end
+
+    local continent = DelveCompanion:GetContinentMapIDForMap(currentMap)
+    return continent ~= nil and continent == Config.DELVE_CONTINENTS[LE_EXPANSION_LEVEL_CURRENT]
+end
+
+--- Read the progress from a single widget.
+---@param widgetID number
+---@return GildedStashSave? # `nil` if the widget has no usable data.
+local function ReadStashWidget(widgetID)
+    local info = C_UIWidgetManager.GetSpellDisplayVisualizationInfo(widgetID)
+    local tooltip = info and info.spellInfo and info.spellInfo.tooltip
+    if (issecretvalue and issecretvalue(tooltip)) or type(tooltip) ~= "string" then
+        -- Logger:Log("[GildedStash] Widget %d: no tooltip", widgetID)
+        return nil
+    end
+
+    -- Color codes contain digits, so they are removed before looking for the "collected/max" fraction.
+    local plainText = tooltip:gsub("|c%x%x%x%x%x%x%x%x", "")
+    local collected, max = plainText:match("(%d+)%s*/%s*(%d+)")
+    if not collected then
+        -- Logger:Log("[GildedStash] Widget %d: no progress in the tooltip", widgetID)
+        return nil
+    end
+
+    return {
+        updatedAt = GetServerTime(),
+        collected = tonumber(collected),
+        max = tonumber(max),
+        tooltip = tooltip
+    }
+end
+
+--- Read the current progress from the game and save it. The first widget with usable data is taken.
+--- The save is not changed if none of the widgets has it.
+---@return boolean success
+local function RetrieveStash()
+    if not CanRetrieveStash() then
+        -- Logger:Log("[GildedStash] Not in a zone of the current expansion")
+        return false
+    end
+
+    for _, widgetID in ipairs(Config.GILDED_STASH_UI_WIDGET_IDS) do
+        local stash = ReadStashWidget(widgetID)
+        if stash then
+            -- Logger:Log("[GildedStash] Widget %d: can save stash info", widgetID)
+            DelveCompanionCharacterData.gildedStash = stash
+            return true
+        end
+    end
+
+    return false
+end
+
+local function ClearStash()
+    DelveCompanionCharacterData.gildedStash = {}
+end
+
+--- Saved progress of the current week.
+---@return GildedStashSave? # `nil` if it hasn't been retrieved this week.
+local function GetStash()
+    local stash = DelveCompanionCharacterData.gildedStash
+    if not stash.updatedAt or LRT:HasResetSince(LRT.Period.Weekly, stash.updatedAt) then
+        return nil
+    end
+
+    return stash
+end
+--#endregion
+
+--#region View
+
+---@return number? # `nil` if the faction data is unavailable.
+local function GetJourneyLevel()
+    local data = C_MajorFactions.GetMajorFactionData(C_DelvesUI.GetDelvesFactionForSeason())
+    return data and data.renownLevel
+end
+
+---@param frame DelveEncounterGildedStashFrame
+local function Render(frame)
+    local stash = GetStash()
+    local journeyLevel = GetJourneyLevel()
+    local hasData = stash ~= nil and journeyLevel ~= nil
+
+    frame.ErrorLabel:SetShown(not hasData)
+    frame.Widget:SetShown(hasData)
+    if not (stash and journeyLevel) then
+        return
+    end
+
+    local isLocked = journeyLevel < Config.GILDED_STASH_JOURNEY_LEVEL_REQUIRED
+    local isCompleted = stash.collected >= stash.max
+
+    local widget = frame.Widget
+    widget.Icon:SetDesaturated(isLocked)
+    widget.Lock:SetShown(isLocked)
+    widget.FadeBg:SetShown(isLocked or not isCompleted)
+    widget.CheckMark:SetShown(not isLocked and isCompleted)
+    widget.RedX:SetShown(not isLocked and not isCompleted)
+end
+
+local function RenderIfVisible()
+    if stashFrame and stashFrame:IsVisible() then
+        Render(stashFrame)
+    end
+end
+
+---@param widget DelveEncounterGildedStashWidgetXml
+local function ShowTooltip(widget)
+    local stash = GetStash()
+    local journeyLevel = GetJourneyLevel()
+    if not (stash and journeyLevel) then
+        return
+    end
+
+    local tooltip = GameTooltip
+    tooltip:SetOwner(widget, "ANCHOR_TOP")
+
+    GameTooltip_AddNormalLine(tooltip, stash.tooltip, true)
+    GameTooltip_AddBlankLineToTooltip(tooltip)
+    GameTooltip_AddHighlightLine(tooltip,
+        string.format(Lockit.UI_GILDED_STASH_CRESTS_NOTE, Config.GILDED_STASH_MYTH_CRESTS,
+            stash.max * Config.GILDED_STASH_MYTH_CRESTS),
+        true)
+    if journeyLevel < Config.GILDED_STASH_JOURNEY_LEVEL_REQUIRED then
+        GameTooltip_AddColoredLine(tooltip,
+            string.format(Lockit.UI_JOURNEY_LEVEL_REQUIRED, Config.GILDED_STASH_JOURNEY_LEVEL_REQUIRED),
+            _G["WARNING_FONT_COLOR"],
+            true)
+    else
+        GameTooltip_AddHighlightLine(tooltip, Lockit.UI_GILDED_STASH_BOUNTIFUL_NOTE, true)
+    end
+    tooltip:Show()
+end
+--#endregion
+
+--#region Update triggers
+
+local function OnDelveExited()
+    -- A stash might have been looted in the Delve, so the saved progress can't be trusted if the new one is unavailable.
+    if not RetrieveStash() then
+        ClearStash()
+    end
+    RenderIfVisible()
+end
+
+local function OnWeeklyReset()
+    ClearStash()
+    RenderIfVisible()
+
+    for _, delay in ipairs(RESET_RETRIEVE_DELAYS_SEC) do
+        C_Timer.After(delay, function()
+            RetrieveStash()
+            RenderIfVisible()
+        end)
+    end
+end
+
+---@param _ any Callback owner.
+---@param isInitialLogin boolean
+local function OnEnteringWorld(_, isInitialLogin)
+    C_Timer.After(ENTERING_WORLD_DELAY_SEC, function()
+        -- Always read on login: the save is outdated if the player logged out inside a Delve or played on another PC.
+        if isInitialLogin or not GetStash() then
+            RetrieveStash()
+            RenderIfVisible()
+        end
+    end)
+end
+
+EventRegistry:RegisterCallback(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_EXITED, OnDelveExited)
+EventRegistry:RegisterFrameEventAndCallback("PLAYER_ENTERING_WORLD", OnEnteringWorld)
+LRT.RegisterCallback("DelveCompanion.GildedStash", LRT.Event.WeeklyReset, OnWeeklyReset)
+--#endregion
 
 ---@class (exact) DelveEncounterGildedStashFrame : DelveEncounterGildedStashFrameXml
----@field state GildedStashWidgetState
----@field tooltipDesc string Cached toltip text of `Gilded Stash`.
 DelveCompanion_DelveEncounterGildedStashFrameMixin = {}
 
 ---@param self DelveEncounterGildedStashFrame
 function DelveCompanion_DelveEncounterGildedStashFrameMixin:OnLoad()
-    -- Logger:Log("[DelveEncounterGildedStashFrame] OnLoad start")
+    stashFrame = self
 
-    self.state = WidgetState.error
     self.ErrorLabel:SetText(Lockit.UI_GILDED_STASH_CANNOT_RETRIEVE_DATA_MIDNIGHT)
 
     local stashSpell = Spell:CreateFromSpellID(Config.GILDED_STASH_SPELL_CODE)
@@ -39,157 +226,19 @@ function DelveCompanion_DelveEncounterGildedStashFrameMixin:OnLoad()
         local spellTexture = stashSpell:GetSpellTexture()
         self.Widget.Icon:SetTexture(spellTexture)
     end)
-    self:PrepareContainerTooltip()
-end
 
----@param self DelveEncounterGildedStashFrame
-function DelveCompanion_DelveEncounterGildedStashFrameMixin:OnShow()
-    -- Logger:Log("[DelveEncounterGildedStashFrame] OnShow start")
-
-    self:HideAll()
-    self:UpdateState()
-
-    C_Timer.After(0.15, function()
-        self:Refresh()
-        self.Widget.Icon:Show()
-    end)
-end
-
----@param self DelveEncounterGildedStashFrame
-function DelveCompanion_DelveEncounterGildedStashFrameMixin:OnHide()
-    -- Logger:Log("[DelveEncounterGildedStashFrame] OnHide start")
-
-    self:HideAll()
-end
-
----@param self DelveEncounterGildedStashFrame
-function DelveCompanion_DelveEncounterGildedStashFrameMixin:HideAll()
-    self.ErrorLabel:Hide()
-    self.Widget.Icon:Hide()
-    self.Widget.FadeBg:Hide()
-    self.Widget.Lock:Hide()
-    self.Widget.CheckMark:Hide()
-    self.Widget.RedX:Hide()
-    self.Widget:Hide()
-end
-
---- Show tooltip hovering over `Gilded Stash` container.
----@param self DelveEncounterGildedStashFrame
-function DelveCompanion_DelveEncounterGildedStashFrameMixin:PrepareContainerTooltip()
-    self.Widget:HookScript("OnEnter", function()
-        local tooltip = GameTooltip
-        tooltip:SetOwner(self.Widget, "ANCHOR_TOP")
-
-        GameTooltip_AddNormalLine(tooltip, self.tooltipDesc, true)
-        GameTooltip_AddBlankLineToTooltip(tooltip)
-        GameTooltip_AddHighlightLine(tooltip,
-            string.format(Lockit.UI_GILDED_STASH_CRESTS_NOTE, Config.GILDED_STASH_MYTH_CRESTS,
-                select(2, self:GetStashDropCount()) * Config.GILDED_STASH_MYTH_CRESTS),
-            true)
-        if self.state == WidgetState.locked then
-            GameTooltip_AddColoredLine(tooltip,
-                string.format(Lockit.UI_JOURNEY_LEVEL_REQUIRED, Config.GILDED_STASH_JOURNEY_LEVEL_REQUIRED),
-                _G["WARNING_FONT_COLOR"],
-                true)
-        else
-            GameTooltip_AddHighlightLine(tooltip, Lockit.UI_GILDED_STASH_BOUNTIFUL_NOTE, true)
-        end
-        tooltip:Show()
-    end)
-
+    self.Widget:HookScript("OnEnter", ShowTooltip)
     self.Widget:HookScript("OnLeave", function()
         securecall(GameTooltip.Hide, GameTooltip)
     end)
 end
 
---- Attempt to get information about `Gilded Stash` using Delves' `UiWidgetID`.
 ---@param self DelveEncounterGildedStashFrame
----@param expansion number Current expansion opened in EJ
----@return SpellDisplayVisualizationInfo|nil # Returns the 1st found widget info. Or `nil` if any found.
-function DelveCompanion_DelveEncounterGildedStashFrameMixin:GetStashInfo(expansion)
-    if not DelveCompanion:CanRetrieveDelveWidgetIDInfo(expansion) then
-        return nil
+function DelveCompanion_DelveEncounterGildedStashFrameMixin:OnShow()
+    if not GetStash() then
+        RetrieveStash()
     end
-
-    for _, record in ipairs(DelveCompanion.DelvesData:GetDelves(expansion)) do
-        local uiWidgetID = record.config.gildedStashUiWidgetID
-        if uiWidgetID then
-            local result = C_UIWidgetManager.GetSpellDisplayVisualizationInfo(uiWidgetID)
-            if result then
-                return result
-            end
-        end
-    end
-
-    return nil
-end
-
----@param self DelveEncounterGildedStashFrame
----@return number collectedCount
----@return number maxCount
-function DelveCompanion_DelveEncounterGildedStashFrameMixin:GetStashDropCount()
-    local countStr = strmatch(self.tooltipDesc, _G["GENERIC_FRACTION_STRING"])
-    local collectedCount = tonumber(strsub(countStr, 1, 1))
-    local maxCount = tonumber(strsub(countStr, 3, 3))
-
-    return collectedCount, maxCount
-end
-
----@param self DelveEncounterGildedStashFrame
-function DelveCompanion_DelveEncounterGildedStashFrameMixin:UpdateState()
-    local data = DelveCompanion.EJExtension.DelveEncounter:GetFactionData()
-
-    if not data then
-        self.state = WidgetState.error
-        return
-    end
-
-    local stashDisplayInfo = self:GetStashInfo(data.expansionID)
-    if not stashDisplayInfo then
-        self.state = WidgetState.error
-        return
-    end
-
-    self.tooltipDesc = stashDisplayInfo.spellInfo.tooltip
-
-    if data.renownLevel < Config.GILDED_STASH_JOURNEY_LEVEL_REQUIRED then
-        self.state = WidgetState.locked
-        return
-    end
-
-    self.state = WidgetState.info
-end
-
----@param self DelveEncounterGildedStashFrame
-function DelveCompanion_DelveEncounterGildedStashFrameMixin:Refresh()
-    -- Logger:Log("[DelveEncounterGildedStashFrame] Refresh")
-
-    if self.state == WidgetState.error then
-        self.ErrorLabel:Show()
-    elseif self.state == WidgetState.locked then
-        local widget = self.Widget
-        widget.Icon:SetDesaturated(true)
-        widget.FadeBg:Show()
-        widget.Lock:Show()
-        widget:Show()
-    elseif self.state == WidgetState.info then
-        local collectedCount, maxCount = self:GetStashDropCount()
-
-        local widget = self.Widget
-
-        if collectedCount >= maxCount then
-            widget.CheckMark:Show()
-            widget.FadeBg:Hide()
-            widget.RedX:Hide()
-        else
-            widget.CheckMark:Hide()
-            widget.FadeBg:Show()
-            widget.RedX:Show()
-        end
-
-        self.Widget.Icon:SetDesaturated(false)
-        self.Widget:Show()
-    end
+    Render(self)
 end
 
 --#region XML Annotations

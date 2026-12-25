@@ -107,10 +107,6 @@ function DelveEncounter:Init(JourneysFrame)
             "DelveCompanionDelveEncounterGildedStashFrameTemplate")
         gildedStashFrame:SetPoint("LEFT", consumablesFrame, "RIGHT", 0, 0)
         self.GildedStashFrame = gildedStashFrame
-
-        -- DelveCompanion.UISkin:Apply("RewardCard", bountifulFrame)
-        -- DelveCompanion.UISkin:Apply("RewardCard", consumablesFrame)
-        -- DelveCompanion.UISkin:Apply("RewardCard", gildedStashFrame)
     end
 
     do
