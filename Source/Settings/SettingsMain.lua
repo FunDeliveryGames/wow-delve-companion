@@ -27,10 +27,10 @@ local function MigrateAccountSave(save)
     local types = Definitions.WaypointTrackingType
     local variables = DelveCompanion.Variables
 
-    if (save.trackingType == types.tomtom and not variables.tomTomAvailable)
-        or (save.trackingType == types.mpe and not variables.mpeAvailable)
+    if (save.trackingType == types.TomTom and not variables.tomTomAvailable)
+        or (save.trackingType == types.MapPinEnhanced and not variables.mpeAvailable)
     then
-        save.trackingType = types.superTrack
+        save.trackingType = types.SuperTrack
     end
 end
 

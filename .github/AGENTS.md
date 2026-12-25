@@ -73,14 +73,14 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 
 ### Utility components
 - [Source/Utility/CustomActionWidget.lua](Source/Utility/CustomActionWidget.lua) – Delve Companion's template and mixin of the shared `ActionWidget`: icons of items, currencies, spells, achievements and toys, with optional click behavior.
-- [Source/Utility/WaypointTracker.lua](Source/Utility/WaypointTracker.lua) – waypoint setting support for SuperTrack, TomTom, and MapPinEnhanced.
+- [Source/Utility/WaypointTracker.lua](Source/Utility/WaypointTracker.lua) – waypoints to the Delves on top of the shared `WaypointTracker`, and the Delve tooltip.
 - [Source/Utility/MinimapIcon.lua](Source/Utility/MinimapIcon.lua) – optional minimap entry point.
 - [Source/Utility/SlashCmd.lua](Source/Utility/SlashCmd.lua) – slash command handling.
 - [Source/Utility/LootInfo](Source/Utility/LootInfo) – reusable loot info frame shown from multiple UI surfaces.
 - [Source/Utility/DelveOBotWidget.lua](Source/Utility/DelveOBotWidget.lua) – separate helper/widget component.
 
 ### Settings and localization
-- [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `UISkin` matches addon frames to a UI suite (see [UISkin](#uiskin)). `Timing` provides restartable, cancellable timers and countdowns (see its [README](Libs/wow-utility/Source/Timing/README.md)). `ActionWidget` is the game entity icon widget (see [CustomActionWidget](#customactionwidget)). `ScrollHelper` connects a ScrollFrame to a horizontal scroll bar (see its [README](Libs/wow-utility/Source/ScrollHelper/README.md)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
+- [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `UISkin` matches addon frames to a UI suite (see [UISkin](#uiskin)). `Timing` provides restartable, cancellable timers and countdowns (see its [README](Libs/wow-utility/Source/Timing/README.md)). `ActionWidget` is the game entity icon widget (see [CustomActionWidget](#customactionwidget)). `WaypointTracker` sets waypoints through SuperTrack, TomTom or MapPinEnhanced (see [WaypointTracker](#waypointtracker)). `ScrollHelper` connects a ScrollFrame to a horizontal scroll bar (see its [README](Libs/wow-utility/Source/ScrollHelper/README.md)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
 - [Source/Settings](Source/Settings) – Delve Companion's settings on top of `SettingsCore`.
   - `SettingsMain.lua` – `AddonSettings`: saves setup, migration, `Get`/`Set`.
   - `OptionsPage.lua` – all setting rows. `RootPage.lua` – content of the main page (slash commands, translators, links).
@@ -165,15 +165,13 @@ A reusable UI widget that can display an icon for items, spells, currencies, ach
 - `Icon`, `Label` etc. are created by the base `OnLoad`: overriding mixins must call it first, and XML can't anchor to them.
 
 #### WaypointTracker
-Location: [Source/Utility/WaypointTracker.lua](Source/Utility/WaypointTracker.lua)
+Location: [Libs/wow-utility/Source/WaypointTracker](Libs/wow-utility/Source/WaypointTracker) (shared core), [Source/Utility/WaypointTracker.lua](Source/Utility/WaypointTracker.lua) (Delve Companion's part)
 
-A small but important utility that sets waypoints to Delve entrances and POIs. It supports:
+Sets waypoints to the Delves with the provider selected in the options (`trackingType`): Blizzard SuperTrack, TomTom or MapPinEnhanced (4.0 or newer).
 
-- Blizzard SuperTrack;
-- TomTom; and
-- MapPinEnhanced.
-
-It uses `DelveRecord`s from `DelvesData` and the available POI information from the game API. TomTom waypoint handles are kept in the module, keyed by Delve uiMapID (never on the record).
+- The shared core, part of the `wow-utility` submodule, is a facade with one file per provider, all implementing `Set`, `Clear`, `IsActive` (see its [README](Libs/wow-utility/Source/WaypointTracker/README.md)). A waypoint targets either a POI or coordinates. The core never replaces one with the other.
+- `DelveCompanion.WaypointTracker` builds the waypoint from a `DelveRecord` and decides on the target: the POI, or the Config coordinates when the POI is not on the map (Nemesis Delves of past seasons). It also shows the Delve tooltip.
+- The state is never cached: ask `IsActive(record)`, and refresh on `Definitions.Events.WAYPOINT_CHANGED`.
 
 #### UISkin
 Location: [Libs/wow-utility/Source/UISkin](Libs/wow-utility/Source/UISkin) (shared core), [Source/Utility/UISkin](Source/Utility/UISkin) (Delve Companion's recipes)

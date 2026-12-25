@@ -7,8 +7,8 @@ local DelveCompanion = AddonTbl.DelveCompanion
 ---@class (exact) Variables
 ---@field LootInfoFrame LootInfoFrame Loot Info frame. Can be shown from different places.
 ---@field maxLevelReached boolean Whether player has reached max level of the current expansion.
----@field tomTomAvailable boolean Whether TomTom addon is loaded.
----@field mpeAvailable boolean Whether MapPinEnhanced addon is loaded.
+---@field tomTomAvailable boolean Whether TomTom can be used for waypoints.
+---@field mpeAvailable boolean Whether MapPinEnhanced can be used for waypoints (4.0 or newer).
 ---@field elvUIAvailable boolean Whether ElvUI addon is loaded.
 ---@field ellesmereUIAvailable boolean Whether EllesmereUI addon is loaded.
 ---@field isPTR boolean A flag used to check client version: Mainline or PTR.

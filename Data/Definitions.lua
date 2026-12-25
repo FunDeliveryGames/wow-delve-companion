@@ -67,15 +67,9 @@ Definitions.ButtonAlias = {
     rightClick = "RightButton"
 }
 
----@class (exact) WaypointTrackingType
----@field superTrack number
----@field tomtom number
----@field mpe number
-Definitions.WaypointTrackingType = {
-    superTrack = 1,
-    tomtom = 2,
-    mpe = 3
-}
+--- Navigation used for waypoints, shared with the [WaypointTracker](lua://WaypointTracker) component.
+---@alias WaypointTrackingType WaypointProviderId
+Definitions.WaypointTrackingType = AddonTbl.WaypointTracker.Provider
 
 ---@class (exact) CompanionWidgetLayout
 ---@field horizontal number
@@ -106,6 +100,7 @@ Definitions.InDelveWidgetLayout = {
 ---@class AddonEvents
 Definitions.Events = {
     SETTING_CHANGE = "DelveCompanion.SettingChange", -- Whenever any addon setting is changed.
+    WAYPOINT_CHANGED = "DelveCompanion.WaypointChanged", -- A waypoint may have been set or removed.
     DELVE_INSTANCE_BUTTON_CLICK = "DelveCompanion.RequestDelveInfoFrame",
     PROGRESS_TRACKER = {
         DELVE_IN_PROGRESS = "DelveCompanion.DelveInProgress",             -- Delve has started.

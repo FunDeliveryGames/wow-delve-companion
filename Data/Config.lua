@@ -42,7 +42,7 @@ end
 Config.DEFAULT_ACCOUNT_DATA = {
     logsEnabled = false,
     delvesListInfoWidgetsEnabled = true,
-    trackingType = DelveCompanion.Definitions.WaypointTrackingType.superTrack,
+    trackingType = DelveCompanion.Definitions.WaypointTrackingType.SuperTrack,
     inDelveWidgetEnabled = true,
     inDelveWidgetDisplayRule = DelveCompanion.Definitions.InDelveWidgetDisplayRule.left,
     inDelveWidgetLayout = DelveCompanion.Definitions.InDelveWidgetLayout.vertical,

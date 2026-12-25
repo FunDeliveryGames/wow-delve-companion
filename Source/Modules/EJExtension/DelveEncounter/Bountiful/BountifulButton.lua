@@ -19,7 +19,6 @@ local DEFAULT_ICON_ATLAS = "overworld-active-64x64"
 
 ---@class (exact) DelveEncounterBountifulButton : DelveEncounterBountifulButtonXml
 ---@field data DelveRecord
----@field waypointTracker WaypointTracker
 DelveCompanion_DelveEncounterBountifulButtonMixin = {}
 
 ---@param self DelveEncounterBountifulButton
@@ -40,18 +39,13 @@ function DelveCompanion_DelveEncounterBountifulButtonMixin:Init(data, index, use
 
     local size       = useSmallSize and SIZE_SHRINK or SIZE_DEFAULT
     self:SetSize(size, size)
-
-    local waypointTracker = CreateFromMixins(DelveCompanion_WaypointTrackerMixin)
-    waypointTracker:Prepare()
-    self.waypointTracker = waypointTracker
 end
 
 ---@param self DelveEncounterBountifulButton
 function DelveCompanion_DelveEncounterBountifulButtonMixin:Update()
     -- Logger:Log("[DelveEncounterBountifulButton] Update")
 
-    self.waypointTracker.Update(self.data)
-    self.WaypointIcon:SetShown(self.waypointTracker.isActive)
+    self.WaypointIcon:SetShown(DelveCompanion.WaypointTracker:IsActive(self.data))
 
     if self.data.config.achievements.story ~= nil then
         ---@type number
@@ -63,26 +57,21 @@ function DelveCompanion_DelveEncounterBountifulButtonMixin:Update()
 end
 
 ---@param self DelveEncounterBountifulButton
-function DelveCompanion_DelveEncounterBountifulButtonMixin:OnEvent(event, ...)
-    self:Update()
-end
-
----@param self DelveEncounterBountifulButton
 function DelveCompanion_DelveEncounterBountifulButtonMixin:OnShow()
     -- Logger:Log("[DelveEncounterBountifulButton] OnShow start")
 
-    self:RegisterEvent("SUPER_TRACKING_CHANGED")
+    EventRegistry:RegisterCallback(DelveCompanion.Definitions.Events.WAYPOINT_CHANGED, self.Update, self)
     self:Update()
 end
 
 ---@param self DelveEncounterBountifulButton
 function DelveCompanion_DelveEncounterBountifulButtonMixin:OnHide()
-    self:UnregisterEvent("SUPER_TRACKING_CHANGED")
+    EventRegistry:UnregisterCallback(DelveCompanion.Definitions.Events.WAYPOINT_CHANGED, self)
 end
 
 ---@param self DelveEncounterBountifulButton
 function DelveCompanion_DelveEncounterBountifulButtonMixin:OnEnter()
-    self.waypointTracker:DisplayDelveTooltip(self, "ANCHOR_TOP", self.data)
+    DelveCompanion.WaypointTracker:DisplayTooltip(self, "ANCHOR_TOP", self.data)
 end
 
 ---@param self DelveEncounterBountifulButton
@@ -92,10 +81,9 @@ end
 
 ---@param self DelveEncounterBountifulButton
 function DelveCompanion_DelveEncounterBountifulButtonMixin:OnClick()
-    if self.waypointTracker:VerifyInput() then
-        self.waypointTracker:ToggleTracking(self.data)
-        self:Update()
-        self.waypointTracker:DisplayDelveTooltip(self, "ANCHOR_TOP", self.data)
+    if DelveCompanion.WaypointTracker:IsToggleInput() then
+        DelveCompanion.WaypointTracker:Toggle(self.data) -- Triggers an update with WAYPOINT_CHANGED.
+        DelveCompanion.WaypointTracker:DisplayTooltip(self, "ANCHOR_TOP", self.data)
     end
 end
 

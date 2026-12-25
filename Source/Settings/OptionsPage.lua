@@ -68,20 +68,20 @@ local function GetTrackingTypeOptions()
     local types, variables = Definitions.WaypointTrackingType, DelveCompanion.Variables
 
     local options = { {
-        value = types.superTrack,
+        value = types.SuperTrack,
         name = Lockit.UI_SETTING_WAYPOINT_TRACKING_OPTION_BLIZZARD_NAME,
         tooltip = Lockit.UI_SETTING_WAYPOINT_TRACKING_OPTION_BLIZZARD_DESCRIPTION
     } }
     if variables.tomTomAvailable then
         table.insert(options, {
-            value = types.tomtom,
+            value = types.TomTom,
             name = Lockit.UI_SETTING_WAYPOINT_TRACKING_OPTION_TOMTOM_NAME,
             tooltip = Lockit.UI_SETTING_WAYPOINT_TRACKING_OPTION_TOMTOM_DESCRIPTION
         })
     end
     if variables.mpeAvailable then
         table.insert(options, {
-            value = types.mpe,
+            value = types.MapPinEnhanced,
             name = Lockit.UI_SETTING_WAYPOINT_TRACKING_OPTION_MPE_NAME,
             tooltip = Lockit.UI_SETTING_WAYPOINT_TRACKING_OPTION_MPE_DESCRIPTION
         })

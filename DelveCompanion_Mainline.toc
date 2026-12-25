@@ -46,6 +46,7 @@ Libs\wow-utility\Source\SettingsCore\Include.xml
 Libs\wow-utility\Source\UISkin\Include.xml
 Libs\wow-utility\Source\ActionWidget\Include.xml
 Libs\wow-utility\Source\ScrollHelper\Include.xml
+Libs\wow-utility\Source\WaypointTracker\Include.xml
 
 # Core
 Source\Core\Include.xml

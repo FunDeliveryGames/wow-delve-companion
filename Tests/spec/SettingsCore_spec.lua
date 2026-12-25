@@ -413,14 +413,14 @@ Case("Delve Companion's pages build with every setting", function()
     addon.UISkin = { Apply = function() end }
     addon.GetDelvesMaxTier = function() return 11 end
     h.env.GARRISON_TIER, h.env.RELOADUI, h.env.BINDING_HEADER_DEBUG = "Tier", "Reload", "Debug"
-    h.env.DelveCompanionAccountData = { trackingType = addon.Definitions.WaypointTrackingType.tomtom }
+    h.env.DelveCompanionAccountData = { trackingType = addon.Definitions.WaypointTrackingType.TomTom }
 
     h:LoadSettings()
     h:LoadFile("Source/Settings/RootPage.lua", "DelveCompanion", h.addonTable)
     h:LoadFile("Source/Settings/OptionsPage.lua", "DelveCompanion", h.addonTable)
     addon.AddonSettings:Init()
 
-    T.Equals(addon.AddonSettings:Get("trackingType"), addon.Definitions.WaypointTrackingType.superTrack,
+    T.Equals(addon.AddonSettings:Get("trackingType"), addon.Definitions.WaypointTrackingType.SuperTrack,
         "TomTom is not loaded")
 
     -- 3 headers + all keys but the ones without a row.

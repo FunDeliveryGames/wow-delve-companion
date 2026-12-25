@@ -17,7 +17,6 @@ local LABYRINTH_ACTIVE_ATLAS = "overworld-active-64x64"
 --- A button representing a Delve in the Delves list.
 ---@class (exact) DelveInstanceButton : DelveInstanceButtonXml
 ---@field data DelveRecord?
----@field waypointTracker WaypointTracker
 DelveCompanion_DelveInstanceButtonMixin = {}
 
 ---@param self DelveInstanceButton
@@ -29,10 +28,6 @@ function DelveCompanion_DelveInstanceButtonMixin:Init(data)
     if C_Texture.GetAtlasInfo(data.config.atlasBgID) ~= nil then
         self.DelveArtBg:SetAtlas(data.config.atlasBgID)
     end
-
-    local waypointTracker = CreateFromMixins(DelveCompanion_WaypointTrackerMixin)
-    waypointTracker:Prepare()
-    self.waypointTracker = waypointTracker
 
     self.RightIconsContainer:Layout()
 end
@@ -67,36 +62,30 @@ function DelveCompanion_DelveInstanceButtonMixin:Refresh()
     self.RightIconsContainer.NotCompletedStoryIcon:SetShown(
         data.storyStatus == DelveCompanion.Definitions.DelveStoryStatus.NotCompleted)
 
-    self.waypointTracker.Update(self.data)
-    self.RightIconsContainer.WaypointIcon:SetShown(self.waypointTracker.isActive)
+    self.RightIconsContainer.WaypointIcon:SetShown(DelveCompanion.WaypointTracker:IsActive(data))
 
     self.RightIconsContainer:Layout()
-end
-
----@param self DelveInstanceButton
-function DelveCompanion_DelveInstanceButtonMixin:OnEvent(event, ...)
-    self:Refresh()
 end
 
 ---@param self DelveInstanceButton
 function DelveCompanion_DelveInstanceButtonMixin:OnShow()
     -- Logger:Log("[DelveInstanceButton] OnShow start")
 
-    self:RegisterEvent("SUPER_TRACKING_CHANGED")
+    EventRegistry:RegisterCallback(DelveCompanion.Definitions.Events.WAYPOINT_CHANGED, self.Refresh, self)
 end
 
 ---@param self DelveInstanceButton
 function DelveCompanion_DelveInstanceButtonMixin:OnHide()
     -- Logger:Log("[DelveInstanceButton] OnHide start")
 
-    self:UnregisterEvent("SUPER_TRACKING_CHANGED")
+    EventRegistry:UnregisterCallback(DelveCompanion.Definitions.Events.WAYPOINT_CHANGED, self)
 end
 
 ---@param self DelveInstanceButton
 function DelveCompanion_DelveInstanceButtonMixin:OnEnter()
     -- Logger:Log("[DelveInstanceButton] OnEnter start")
 
-    self.waypointTracker:DisplayDelveTooltip(self, "ANCHOR_TOP", self.data)
+    DelveCompanion.WaypointTracker:DisplayTooltip(self, "ANCHOR_TOP", self.data)
 end
 
 ---@param self DelveInstanceButton
@@ -108,10 +97,9 @@ end
 
 ---@param self DelveInstanceButton
 function DelveCompanion_DelveInstanceButtonMixin:OnClick()
-    if self.waypointTracker:VerifyInput() then
-        self.waypointTracker:ToggleTracking(self.data)
-        self:Refresh()
-        self.waypointTracker:DisplayDelveTooltip(self, "ANCHOR_TOP", self.data)
+    if DelveCompanion.WaypointTracker:IsToggleInput() then
+        DelveCompanion.WaypointTracker:Toggle(self.data) -- Triggers a refresh with WAYPOINT_CHANGED.
+        DelveCompanion.WaypointTracker:DisplayTooltip(self, "ANCHOR_TOP", self.data)
     else
         -- EventRegistry:TriggerEvent(DelveCompanion.Definitions.Events.DELVE_INSTANCE_BUTTON_CLICK, self.data)
     end

@@ -16,6 +16,7 @@ local SPECS = {
     "spec/SettingsCore_spec.lua",
     "spec/Timing_spec.lua",
     "spec/ActionWidget_spec.lua",
+    "spec/WaypointTracker_spec.lua",
     "spec/ProgressTracker_spec.lua",
     "spec/GossipExtension_spec.lua"
 }

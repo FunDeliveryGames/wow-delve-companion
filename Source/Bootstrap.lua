@@ -18,8 +18,9 @@ local UI_SKIN_SAVE_KEY = "uiSkinEnabled"
 
 -- Check whether optional dependencies are loaded.
 local function CheckOptionalDependencies()
-    DelveCompanion.Variables.tomTomAvailable = TomTom ~= nil
-    DelveCompanion.Variables.mpeAvailable = MapPinEnhanced ~= nil
+    local waypoints = AddonTbl.WaypointTracker
+    DelveCompanion.Variables.tomTomAvailable = waypoints:IsAvailable(waypoints.Provider.TomTom)
+    DelveCompanion.Variables.mpeAvailable = waypoints:IsAvailable(waypoints.Provider.MapPinEnhanced)
     DelveCompanion.Variables.elvUIAvailable = ElvUI ~= nil
     DelveCompanion.Variables.ellesmereUIAvailable = EllesmereUI ~= nil
 end
@@ -40,6 +41,7 @@ local function OnAddonLoaded()
         end
     })
 
+    DelveCompanion.WaypointTracker:Init()
     DelveCompanion.InDelveWidget:PreloadFrame()
 
     -- Logger:Log("[DelveCompanion Bootstrap] OnAddonLoaded finish")

@@ -44,6 +44,12 @@ Harness.TIMING_DIR = "Libs/wow-utility/Source/Timing"
 --- Shared entity icon widget.
 Harness.ACTION_WIDGET_DIR = "Libs/wow-utility/Source/ActionWidget"
 
+--- Shared waypoints, in the order of its Include.xml.
+Harness.WAYPOINT_TRACKER_DIR = "Libs/wow-utility/Source/WaypointTracker"
+Harness.WAYPOINT_TRACKER_FILES = {
+    "WaypointTracker.lua", "Providers/SuperTrack.lua", "Providers/TomTom.lua", "Providers/MapPinEnhanced.lua"
+}
+
 local function ShallowCopy(tbl)
     local copy = {}
     for key, value in pairs(tbl) do
@@ -240,6 +246,7 @@ end
 function HarnessMixin:LoadAddon()
     self:LoadLibs()
     self:LoadActionWidget("DelveCompanion", self.addonTable)
+    self:LoadWaypointTracker("DelveCompanion", self.addonTable)
     for _, file in ipairs(ADDON_FILES) do
         self:LoadFile(file, "DelveCompanion", self.addonTable)
     end
@@ -256,6 +263,14 @@ end
 function HarnessMixin:LoadActionWidget(name, addonTable)
     self:LoadFile(Harness.ACTION_WIDGET_DIR .. "/ActionWidget.lua", name, addonTable)
     return addonTable.ActionWidget
+end
+
+--- Load the shared waypoints into an addon table.
+function HarnessMixin:LoadWaypointTracker(name, addonTable)
+    for _, file in ipairs(Harness.WAYPOINT_TRACKER_FILES) do
+        self:LoadFile(Harness.WAYPOINT_TRACKER_DIR .. "/" .. file, name, addonTable)
+    end
+    return addonTable.WaypointTracker
 end
 
 --- Load the shared settings core into an addon table.

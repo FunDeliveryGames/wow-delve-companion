@@ -8,258 +8,111 @@ local Logger = DelveCompanion.Logger
 ---@type Lockit
 local Lockit = DelveCompanion.Lockit
 
+--- Shared, addon-independent part. See `Libs/wow-utility/Source/WaypointTracker/README.md`.
+---@type WaypointTracker
+local Core = AddonTbl.WaypointTracker
+
 --#region Constants
 
 ---@type string
 local TRACKING_TYPE_SAVE_KEY = "trackingType"
 
 local BOUNTIFUL_ICON_SEQUENCE = "|A:delves-bountiful:24:24|a"
-local TOM_TOM_WAYPOINT_DISTANCE_CLEAR = 10
-local MPE_DELVE_REGULAR_ATLAS_NAME = "delves-regular"
-local MPE_DELVE_BOUNTIFUL_ATLAS_NAME = "delves-bountiful"
+local WAYPOINT_REGULAR_ATLAS_NAME = "delves-regular"
+local WAYPOINT_BOUNTIFUL_ATLAS_NAME = "delves-bountiful"
 local NEMESIS_TOOLTIP_SPLIT_MARKER = "~"
 --#endregion
 
----@class (exact) WaypointTracker
----@field isActive boolean Whether player has an active waypoint to a Delve.
----@field VerifyInput fun(self: WaypointTracker) : boolean
----@field Update fun(data: DelveRecord)
----@field private SetState fun(self: WaypointTracker, state: boolean)
----@field private Activate fun(data: DelveRecord)
----@field private Clear fun(data: DelveRecord)
-DelveCompanion_WaypointTrackerMixin = {}
+--- Waypoints to the Delves, set with the [tracking type](lua://WaypointTrackingType) selected in the options.
+--- Any change triggers `Definitions.Events.WAYPOINT_CHANGED`.
+---@class (exact) DelveWaypointTracker
+local WaypointTracker = {}
+DelveCompanion.WaypointTracker = WaypointTracker
 
---#region TomTom tracking
-
---- TomTom waypoints set by the addon, keyed by Delve uiMapID ([DelveRecord](lua://DelveRecord) `id`).
----@type table<number, table>
-local tomTomWaypoints = {}
-
----@param tomtomWaypoint table?
-local function ClearTomTomWaypoint(tomtomWaypoint)
-    if not (DelveCompanion.Variables.tomTomAvailable and tomtomWaypoint) then
-        return
-    end
-
-    TomTom:RemoveWaypoint(tomtomWaypoint)
+--- Whether the waypoint must use the coordinates from the Config.
+--- Blizzard removes POIs of Nemesis Delves from the map with the season change. These Delves can still be entered.
+---@param record DelveRecord
+---@return boolean
+local function UseCoordinates(record)
+    return record.config.coordinates ~= nil
+        and record.parentMapID ~= nil
+        and C_AreaPoiInfo.GetAreaPOIInfo(record.parentMapID, record.poiID) == nil
 end
 
----@param delveData DelveRecord
-local function SetTomTomWaypoint(delveData)
-    if not DelveCompanion.Variables.tomTomAvailable then
-        return
-    end
-
-    local mapInfo = C_Map.GetMapInfo(delveData.config.uiMapID)
-    local poiInfo = C_AreaPoiInfo.GetAreaPOIInfo(mapInfo.parentMapID, delveData.poiID)
-
-    -- Blizzard removes Nemesis Delves' POI from Map with the season change. They can still be entered but their POIInfo cannot be retrieved from API.
-    -- To set a waypoint, coordinates from the Config are used.
-    local posX, posY = -1, -1
-    if poiInfo then
-        posX = poiInfo.position.x
-        posY = poiInfo.position.y
-    else
-        posX = delveData.config.coordinates.x / 100
-        posY = delveData.config.coordinates.y / 100
-    end
-
-    local callbacks = TomTom:DefaultCallbacks({})
-    callbacks.distance[TOM_TOM_WAYPOINT_DISTANCE_CLEAR] = function(...)
-        ClearTomTomWaypoint(tomTomWaypoints[delveData.id])
-    end
-
-    local options = {
-        title = delveData.delveName,
-        from = Lockit.UI_ADDON_NAME,
-        persistent = false,
-        callbacks = callbacks
+---@param record DelveRecord
+---@return WaypointData
+local function GetWaypointData(record)
+    local data = {
+        key = record.id,
+        title = record.delveName,
+        mapID = record.parentMapID,
+        atlas = record.isBountiful and WAYPOINT_BOUNTIFUL_ATLAS_NAME or WAYPOINT_REGULAR_ATLAS_NAME
     }
 
-    tomTomWaypoints[delveData.id] = TomTom:AddWaypoint(
-        mapInfo.parentMapID,
-        posX, posY,
-        options)
-end
-
----@param tomtomWaypoint table?
----@return boolean state -- Whether TomTom waypoint is valid and active.
-local function CheckTomTomWaypoint(tomtomWaypoint)
-    if not DelveCompanion.Variables.tomTomAvailable or not tomtomWaypoint then
-        return false
-    end
-
-    if TomTom:IsValidWaypoint(tomtomWaypoint) then
-        return true
+    if UseCoordinates(record) then
+        data.x = record.config.coordinates.x / 100
+        data.y = record.config.coordinates.y / 100
     else
-        ClearTomTomWaypoint(tomtomWaypoint)
-        return false
+        data.poiID = record.poiID
     end
+
+    return data
 end
---#endregion
 
---#region SuperTrack tracking
-
----@param poiID number -- Delve POI ID
----@return boolean -- Whether SuperTrack is active for a Delve
-local function CheckSuperTrackPin(poiID)
-    if C_SuperTrack.IsSuperTrackingAnything() then
-        local type, typeID = C_SuperTrack.GetSuperTrackedMapPin()
-
-        if type == Enum.SuperTrackingMapPinType.AreaPOI and typeID == poiID then
-            return true
-        else
-            return false
+--- Requires the saves to be initialized.
+---@param self DelveWaypointTracker
+function WaypointTracker:Init()
+    Core:Init({
+        title = Lockit.UI_ADDON_NAME,
+        provider = DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY),
+        changeEvent = DelveCompanion.Definitions.Events.WAYPOINT_CHANGED,
+        log = function(message)
+            Logger:Log("%s", message)
         end
-    else
-        return false
-    end
-end
---#endregion
+    })
 
---#region MapPinEnhanced tracking
-
--- TODO: replace if MPE provides it via API
-local function GetMPEStoredPins()
-    return MapPinEnhancedDB.storedPins
-end
-
----@param delveData DelveRecord
-local function CheckMPEWaypoint(delveData)
-    local pins = GetMPEStoredPins()
-
-    if pins == nil or #pins == 0 then
-        return false
-    end
-
-    for _, value in ipairs(pins) do
-        ---@type pinData
-        local pin = value
-
-        if pin.title == delveData.delveName and (pin.texture == MPE_DELVE_REGULAR_ATLAS_NAME or pin.texture == MPE_DELVE_BOUNTIFUL_ATLAS_NAME) then
-            return true
+    ---@param key string
+    ---@param value any
+    local function OnSettingChanged(_, key, value)
+        if key == TRACKING_TYPE_SAVE_KEY then
+            Core:SetProvider(value)
         end
     end
 
-    return false
+    EventRegistry:RegisterCallback(DelveCompanion.Definitions.Events.SETTING_CHANGE, OnSettingChanged, self)
 end
 
----@param delveData DelveRecord
-local function AddMPEWaypoint(delveData)
-    local parentMapID = C_Map.GetMapInfo(delveData.config.uiMapID).parentMapID
-
-    local posX, posY = -1, -1
-    if delveData.config.coordinates then
-        posX = delveData.config.coordinates.x
-        posY = delveData.config.coordinates.y
-    else
-        local poiInfo = C_AreaPoiInfo.GetAreaPOIInfo(parentMapID, delveData.poiID)
-        posX = poiInfo.position.x
-        posY = poiInfo.position.y
-    end
-
-    ---@class (exact) pinData From MapPinEnhanced -> pinFactory.lua
-    ---@field mapID number
-    ---@field x number x coordinate between 0 and 1
-    ---@field y number y coordinate between 0 and 1
-    ---@field setTracked boolean? set to true to autotrack this pin on creation
-    ---@field title string? title of the pin
-    ---@field texture string? an optional texture to use for the pin this will override the color
-    ---@field usesAtlas boolean? if true, the texture is an atlas, otherwise it is a file path
-    ---@field color string? the color of the pin, if texture is set, this will be ignored -> the colors are predefined names in CONSTANTS.PIN_COLORS
-    ---@field lock boolean? if true, the pin will be not be removed automatically when it has been reached
-    ---@field order number? the order of the pin: the lower the number, the higher the pin will be displayed on the tracker -> if not set, the pin will be displayed at the end of the tracker
-    local pinData = {
-        mapID = parentMapID,
-        x = posX,
-        y = posY,
-        title = delveData.delveName,
-        texture = delveData.isBountiful and MPE_DELVE_BOUNTIFUL_ATLAS_NAME or MPE_DELVE_REGULAR_ATLAS_NAME,
-        usesAtlas = true,
-        setTracked = true
-    }
-
-    MapPinEnhanced:AddPin(pinData)
-end
---#endregion
-
---- Set tracker methods depending on the selected [tracking type](lua://WaypointTrackingType).
----@param self WaypointTracker
-function DelveCompanion_WaypointTrackerMixin:Prepare()
-    self.Update = function(data)
-        local state = false
-
-        if DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.tomtom then
-            state = CheckTomTomWaypoint(tomTomWaypoints[data.id])
-            if state == false then
-                tomTomWaypoints[data.id] = nil
-            end
-        elseif DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.mpe then
-            state = CheckMPEWaypoint(data)
-        else
-            state = CheckSuperTrackPin(data.poiID)
-        end
-
-        self:SetState(state)
-    end
-
-    self.Activate = function(data)
-        if DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.tomtom then
-            SetTomTomWaypoint(data)
-        elseif DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.mpe then
-            AddMPEWaypoint(data)
-        else
-            C_SuperTrack.SetSuperTrackedMapPin(Enum.SuperTrackingMapPinType.AreaPOI, data.poiID)
-        end
-
-        self:SetState(true)
-    end
-
-    self.Clear = function(data)
-        if DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.tomtom then
-            ClearTomTomWaypoint(tomTomWaypoints[data.id])
-            tomTomWaypoints[data.id] = nil
-        elseif DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.mpe then
-            -- TODO: Add a method when new MPE API arrives.
-            return
-        else
-            C_SuperTrack.ClearSuperTrackedMapPin()
-        end
-
-        self:SetState(false)
-    end
+--- Whether the player has a waypoint to the Delve.
+---@param self DelveWaypointTracker
+---@param record DelveRecord
+---@return boolean
+function WaypointTracker:IsActive(record)
+    return Core:IsActive(GetWaypointData(record))
 end
 
----@param self WaypointTracker
----@param state boolean
-function DelveCompanion_WaypointTrackerMixin:SetState(state)
-    self.isActive = state
-end
-
----@param self WaypointTracker
-function DelveCompanion_WaypointTrackerMixin:VerifyInput()
+--- Whether a click should call `Toggle`.
+---@param self DelveWaypointTracker
+---@return boolean
+function WaypointTracker:IsToggleInput()
     return IsShiftKeyDown()
 end
 
----@param self WaypointTracker
----@param delveData DelveRecord
-function DelveCompanion_WaypointTrackerMixin:ToggleTracking(delveData)
-    if not delveData then
+--- Set the waypoint to the Delve, or clear it if it's already set.
+---@param self DelveWaypointTracker
+---@param record DelveRecord?
+function WaypointTracker:Toggle(record)
+    if not record then
         return
     end
 
-    if self.isActive then
-        self.Clear(delveData)
-    else
-        self.Activate(delveData)
-    end
+    Core:Toggle(GetWaypointData(record))
 end
 
----@param self WaypointTracker
+---@param self DelveWaypointTracker
 ---@param owner Frame
 ---@param anchor TooltipAnchor
----@param record DelveRecord
-function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, record)
+---@param record DelveRecord?
+function WaypointTracker:DisplayTooltip(owner, anchor, record)
     if not record then
         return
     end
@@ -318,15 +171,9 @@ function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, 
 
     -- Tracking instruction
     do
-        if self.isActive then
+        if self:IsActive(record) then
             GameTooltip_AddHighlightLine(tooltip, Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_CURRENT_TEXT, true)
-
-            if DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) ~= DelveCompanion.Definitions.WaypointTrackingType.mpe then
-                GameTooltip_AddInstructionLine(tooltip, Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_CLEAR_INSTRUCTION, true)
-            else
-                -- TODO: Remove when new MPE API arrives.
-                GameTooltip_AddNormalLine(tooltip, Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_CLEAR_MPE, true)
-            end
+            GameTooltip_AddInstructionLine(tooltip, Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_CLEAR_INSTRUCTION, true)
         else
             GameTooltip_AddInstructionLine(tooltip, Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_CLICK_INSTRUCTION, true)
         end
