@@ -76,7 +76,7 @@ end
 
 ---@return boolean
 local function CanProcessTooltip()
-    if not DelveCompanionCharacterData[ENABLED_SAVE_KEY] then
+    if not DelveCompanion.AddonSettings:Get(ENABLED_SAVE_KEY) then
         return false
     end
     if InCombatLockdown() then

@@ -15,6 +15,7 @@
 	<Script file="DelveOBotWidget.lua" />
 
 	<Script file="WaypointTracker.lua" />
+	<Script file="AddonCompartment.lua" />
 	<Script file="MinimapIcon.lua" />
 	<Script file="SlashCmd.lua" />
 </Ui>

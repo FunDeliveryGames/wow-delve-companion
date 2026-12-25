@@ -10,10 +10,11 @@ local Config = DelveCompanion.Config
 local Lockit = DelveCompanion.Lockit
 ---@type ProgressTracker
 local ProgressTracker = DelveCompanion.ProgressTracker
----@type DelveCompanionAccountData
-local AccSaveData = DelveCompanionAccountData
 
 --#region Constants
+
+---@type string
+local AUTO_ENTER_SAVE_KEY = "labyrinthAutoEnterChambers"
 
 ---@type string
 local AUTO_ENTER_CHECKBOX_PARENT_KEY = "AutoEnterCheckbox"
@@ -40,7 +41,7 @@ local function PlayerChoiceFrame_OnShow()
     if choiceInfo then
         local options = choiceInfo.options
         if options and #options > 0 and options[1].widgetSetID == PCFRAME_LABYRINTH_WIDGET_SET_ID then
-            if not AccSaveData.labyrinthAutoEnterChambers then
+            if not DelveCompanion.AddonSettings:Get(AUTO_ENTER_SAVE_KEY) then
                 PlayerChoiceExtension.AutoEnterCheckbox:Show() -- No reason to show it if the auto enter checked. The response is almost immediate, the frame won't be seen.
                 return
             end
@@ -76,7 +77,7 @@ local function CreateAutoEnterCheckbox(self, pcFrame)
     DelveCompanion.UISkin:Apply("PickerCheckbox", cb)
 
     cb:HookScript("OnShow", function()
-        cb:SetChecked(AccSaveData.labyrinthAutoEnterChambers)
+        cb:SetChecked(DelveCompanion.AddonSettings:Get(AUTO_ENTER_SAVE_KEY))
     end)
     cb:HookScript("OnEnter", function()
         local tooltip = GameTooltip
@@ -92,7 +93,7 @@ local function CreateAutoEnterCheckbox(self, pcFrame)
         securecall(GameTooltip.Hide, GameTooltip)
     end)
     cb:HookScript("OnClick", function()
-        AccSaveData.labyrinthAutoEnterChambers = cb:GetChecked()
+        DelveCompanion.AddonSettings:Set(AUTO_ENTER_SAVE_KEY, cb:GetChecked())
     end)
     cb:Hide()
 end

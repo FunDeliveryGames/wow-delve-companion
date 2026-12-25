@@ -1,0 +1,4 @@
+[submodule "Libs/wow-utility"]
+	path = Libs/wow-utility
+	url = https://github.com/FunDeliveryGames/wow-utility.git
+	branch = main

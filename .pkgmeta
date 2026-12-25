@@ -7,6 +7,8 @@ ignore:
   - Releases #folder
   - Release Notes #folder
   - Tests #folder
+  - .git
+  - .gitmodules
   - .gitignore
   - README.md
   - LICENSE

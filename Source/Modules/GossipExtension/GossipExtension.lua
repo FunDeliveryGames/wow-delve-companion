@@ -13,6 +13,21 @@ local Lockit = DelveCompanion.Lockit
 --#region Constants
 
 ---@type string
+local AUTO_ENTER_SAVE_KEY = "delveAutoEnterEnabled"
+---@type string
+local AUTO_ENTER_TIER_SAVE_KEY = "delveAutoEnterTier"
+---@type string
+local AUTO_EXIT_SAVE_KEY = "delveAutoExitEnabled"
+---@type string
+local AUTO_ENTER_DELAY_SAVE_KEY = "delveAutoEnterDelaySec"
+---@type string
+local STORY_STATUS_SAVE_KEY = "displayStoryStatusInGossip"
+---@type string
+local DUNDUN_ABUNDANT_SAVE_KEY = "dundunAutoSelectAbundant"
+---@type string
+local DUNDUN_LESSER_REWARD_SAVE_KEY = "dundunLesserRewardOption"
+
+---@type string
 local EVENT_FRAME_NAME = "DelveCompanionGossipExtensionFrame"
 ---@type string
 local DELVE_PICKER_KIT = "delves-difficulty-picker"
@@ -84,12 +99,12 @@ function GossipExtension:ProcessEvent(eventName, interactionType, ...)
             for _, value in ipairs(options) do
                 local optionId = value.gossipOptionID
 
-                if DelveCompanionAccountData.dundunAutoSelectAbundant then
+                if DelveCompanion.AddonSettings:Get(DUNDUN_ABUNDANT_SAVE_KEY) then
                     if optionId == Config.AFFIX_DUNDUN_OPTION_IDS.abundant then
                         -- Logger:Log("[GossipExtension] Select Dundun Abundant option...")
                         C_GossipInfo.SelectOption(optionId)
                         break
-                    elseif optionId == DelveCompanionAccountData.dundunLesserRewardOption then
+                    elseif optionId == DelveCompanion.AddonSettings:Get(DUNDUN_LESSER_REWARD_SAVE_KEY) then
                         -- Logger:Log("[GossipExtension] Select Dundun Lesser option: `%s`.", value.name)
                         C_GossipInfo.SelectOption(optionId)
                     end
@@ -112,26 +127,26 @@ function GossipExtension:ProcessEvent(eventName, interactionType, ...)
             if delve and delve.kind == kinds.Regular then
                 isBountiful = delve.isBountiful
 
-                if DelveCompanionAccountData.displayStoryStatusInGossip then
+                if DelveCompanion.AddonSettings:Get(STORY_STATUS_SAVE_KEY) then
                     self:DisplayStoryStatus(delve.storyStatus)
                 end
             end
 
             self.AutoExitCheckbox:Show()
-            self.AutoExitCheckbox:SetChecked(DelveCompanionAccountData.delveAutoExitEnabled)
+            self.AutoExitCheckbox:SetChecked(DelveCompanion.AddonSettings:Get(AUTO_EXIT_SAVE_KEY))
 
             do
                 local cbText = string.format(Lockit.UI_DELVE_AUTO_ENTER_SELECTED_TIER,
-                    DelveCompanionAccountData.delveAutoEnterTier)
+                    DelveCompanion.AddonSettings:Get(AUTO_ENTER_TIER_SAVE_KEY))
                 self.AutoEnterCheckbox.Text:SetText(cbText)
                 self.AutoEnterCheckbox:SetShown(not isNemesis)
-                self.AutoEnterCheckbox:SetChecked(DelveCompanionAccountData.delveAutoEnterEnabled)
+                self.AutoEnterCheckbox:SetChecked(DelveCompanion.AddonSettings:Get(AUTO_ENTER_SAVE_KEY))
             end
             self:UpdateEnterButton(0)
             self.LootInfoButton:SetShown(not isNemesis)
 
-            if DelveCompanionAccountData.delveAutoEnterEnabled then
-                local tier = DelveCompanionAccountData.delveAutoEnterTier
+            if DelveCompanion.AddonSettings:Get(AUTO_ENTER_SAVE_KEY) then
+                local tier = DelveCompanion.AddonSettings:Get(AUTO_ENTER_TIER_SAVE_KEY)
                 if C_DelvesUI.HasActiveDelve() then
                     tier = self:GetDelveInProgressTier()
                 end
@@ -148,7 +163,7 @@ function GossipExtension:ProcessEvent(eventName, interactionType, ...)
                 if canEnter then
                     -- Logger:Log("[GossipExtension] Can enter Tier %d", tier)
 
-                    local delay = DelveCompanionAccountData.delveAutoEnterDelaySec
+                    local delay = DelveCompanion.AddonSettings:Get(AUTO_ENTER_DELAY_SAVE_KEY)
                     if delay > 0 then
                         -- Logger:Log("[GossipExtension] Entering Tier %d in %d seconds.", tier, delay)
                         self:EnterWithDelay(delay, tier)
@@ -380,13 +395,13 @@ function GossipExtension:CreateAutoEnterCheckbox()
     DelveCompanion.UISkin:Apply("PickerCheckbox", cb)
 
     cb:HookScript("OnShow", function()
-        cb:SetChecked(DelveCompanionAccountData.delveAutoEnterEnabled)
+        cb:SetChecked(DelveCompanion.AddonSettings:Get(AUTO_ENTER_SAVE_KEY))
     end)
     cb:HookScript("OnEnter", function()
         local tooltip = GameTooltip
         tooltip:SetOwner(cb, "ANCHOR_TOP")
         GameTooltip_SetTitle(tooltip,
-            string.format(Lockit.UI_DELVE_AUTO_ENTER_SELECTED_TIER, DelveCompanionAccountData.delveAutoEnterTier),
+            string.format(Lockit.UI_DELVE_AUTO_ENTER_SELECTED_TIER, DelveCompanion.AddonSettings:Get(AUTO_ENTER_TIER_SAVE_KEY)),
             HIGHLIGHT_FONT_COLOR)
         GameTooltip_AddNormalLine(tooltip, Lockit.UI_DELVE_AUTO_ENTER_INFO, true)
 
@@ -396,7 +411,7 @@ function GossipExtension:CreateAutoEnterCheckbox()
         securecall(GameTooltip.Hide, GameTooltip)
     end)
     cb:HookScript("OnClick", function()
-        DelveCompanionAccountData.delveAutoEnterEnabled = cb:GetChecked()
+        DelveCompanion.AddonSettings:Set(AUTO_ENTER_SAVE_KEY, cb:GetChecked())
     end)
 end
 
@@ -414,7 +429,7 @@ function GossipExtension:CreateAutoExitCheckbox()
     DelveCompanion.UISkin:Apply("PickerCheckbox", cb)
 
     cb:HookScript("OnShow", function()
-        cb:SetChecked(DelveCompanionAccountData.delveAutoExitEnabled)
+        cb:SetChecked(DelveCompanion.AddonSettings:Get(AUTO_EXIT_SAVE_KEY))
     end)
     cb:HookScript("OnEnter", function()
         local tooltip = GameTooltip
@@ -430,7 +445,7 @@ function GossipExtension:CreateAutoExitCheckbox()
         securecall(GameTooltip.Hide, GameTooltip)
     end)
     cb:HookScript("OnClick", function()
-        DelveCompanionAccountData.delveAutoExitEnabled = cb:GetChecked()
+        DelveCompanion.AddonSettings:Set(AUTO_EXIT_SAVE_KEY, cb:GetChecked())
     end)
 end
 

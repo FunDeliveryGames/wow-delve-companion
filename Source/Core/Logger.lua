@@ -2,10 +2,6 @@ local addonName, AddonTbl = ...
 
 ---@type DelveCompanion
 local DelveCompanion = AddonTbl.DelveCompanion
----@type Config
-local Config = {} -- Config loaded later, so cannot assign it here.
----@type DelveCompanionAccountData
-local AccSaveData = DelveCompanionAccountData
 
 --#region Constants
 
@@ -59,9 +55,7 @@ end
 
 ---@param self Logger
 function Logger:Init()
-    Config = DelveCompanion.Config
-    logsEnabled = AccSaveData ~= nil and AccSaveData.logsEnabled
-        or Config.DEFAULT_ACCOUNT_DATA.logsEnabled
+    logsEnabled = DelveCompanion.AddonSettings:Get(CONTROL_SAVE_KEY)
 
     do
         local function OnSettingChanged(_, changedVarKey, newValue)

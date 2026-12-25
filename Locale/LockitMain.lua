@@ -207,5 +207,4 @@ Lockit.UI_DELVE_STORY_VARIANT_NOT_COMPLETED_SEQUENCE = format("%s %s", "|A:Quest
 -- Debug
 
 Lockit.DEBUG_UNEXPECTED_ENUM_ELEMENT = "Enum `%s` doesn't contain element: %s."
-Lockit.DEBUG_SAVED_VARIABLE_CONFLICT = "Save table `%s` doesn't contain a key: %s!"
 -- #endregion

@@ -26,7 +26,7 @@ function DelveCompanion_DelveListElementMixin:Init(data)
     self.InstanceButton:Init(data)
     self.InstanceButton:Refresh()
 
-    if data.config.achievements and DelveCompanionAccountData[INFO_WIDGET_SAVE_KEY] then
+    if data.config.achievements and DelveCompanion.AddonSettings:Get(INFO_WIDGET_SAVE_KEY) then
         local showBoss = false
         if data.config.achievements.bossSolo ~= nil then
             ---@type boolean,_,_,_,_,number

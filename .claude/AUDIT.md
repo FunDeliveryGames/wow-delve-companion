@@ -64,6 +64,9 @@ What goes wrong:
 **Direction:** add a `DelvesData` service that owns refreshing. It would refresh at login, on `AREA_POIS_UPDATED`, on a daily-reset timer and on achievement/criteria events, with throttling, and broadcast a `DATA_UPDATED` event. Views only read from it.
 
 ### A2. Any file can read or write the saved settings, through two write paths
+
+> **Status (2026-12-25): addressed.** All access goes through `AddonSettings:Get/Set/ResetToDefault`, on top of the shared `SettingsCore` ([Libs/wow-utility](../Libs/wow-utility), a git submodule). Every write triggers `SETTING_CHANGE` once with `key, value, scope`, defaults are deep-copied, and unknown keys raise an error. The findings below describe the code before that change; line links point to the old code.
+
 `DelveCompanionAccountData` and `DelveCompanionCharacterData` are referenced on about 60 lines across 11 files. There are two ways to write them:
 - Through the Settings API, which broadcasts `SETTING_CHANGE` ([SettingsMain.lua:164](../Source/Settings/SettingsMain.lua#L164)).
 - By assigning the field directly:
@@ -340,6 +343,7 @@ These are only the changes with a large payoff, either because they remove a who
    - When the client's season has no data, hide the feature and log it instead of throwing.
    - Move seasonal balance data into a file per season (for example `Data/Seasons/Midnight_S2.lua`).
 9. **Settings facade (A2).** `Get`/`Set` go through the Settings API so every write broadcasts `SETTING_CHANGE`. Deep-copy defaults. No module reads the SavedVariables globals directly.
+   - **Done (2026-12-25).** See the status note in A2.
 10. **Explicit view refresh (A4).** The parent calls `Refresh(context)` and passes the data down. `OnShow` only registers and unregisters events. This fixes the stale panels in the Delves encounter window.
 11. **Shared debounce/ticker utility (A5).** Use tokens to drop stale callbacks, and replace the 8 one-off timers.
 12. **BlizzardBridge (A6).**

@@ -10,6 +10,9 @@ local Lockit = DelveCompanion.Lockit
 
 --#region Constants
 
+---@type string
+local TRACKING_TYPE_SAVE_KEY = "trackingType"
+
 local BOUNTIFUL_ICON_SEQUENCE = "|A:delves-bountiful:24:24|a"
 local TOM_TOM_WAYPOINT_DISTANCE_CLEAR = 10
 local MPE_DELVE_REGULAR_ATLAS_NAME = "delves-regular"
@@ -186,12 +189,12 @@ function DelveCompanion_WaypointTrackerMixin:Prepare()
     self.Update = function(data)
         local state = false
 
-        if DelveCompanionAccountData.trackingType == DelveCompanion.Definitions.WaypointTrackingType.tomtom then
+        if DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.tomtom then
             state = CheckTomTomWaypoint(tomTomWaypoints[data.id])
             if state == false then
                 tomTomWaypoints[data.id] = nil
             end
-        elseif DelveCompanionAccountData.trackingType == DelveCompanion.Definitions.WaypointTrackingType.mpe then
+        elseif DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.mpe then
             state = CheckMPEWaypoint(data)
         else
             state = CheckSuperTrackPin(data.poiID)
@@ -201,9 +204,9 @@ function DelveCompanion_WaypointTrackerMixin:Prepare()
     end
 
     self.Activate = function(data)
-        if DelveCompanionAccountData.trackingType == DelveCompanion.Definitions.WaypointTrackingType.tomtom then
+        if DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.tomtom then
             SetTomTomWaypoint(data)
-        elseif DelveCompanionAccountData.trackingType == DelveCompanion.Definitions.WaypointTrackingType.mpe then
+        elseif DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.mpe then
             AddMPEWaypoint(data)
         else
             C_SuperTrack.SetSuperTrackedMapPin(Enum.SuperTrackingMapPinType.AreaPOI, data.poiID)
@@ -213,10 +216,10 @@ function DelveCompanion_WaypointTrackerMixin:Prepare()
     end
 
     self.Clear = function(data)
-        if DelveCompanionAccountData.trackingType == DelveCompanion.Definitions.WaypointTrackingType.tomtom then
+        if DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.tomtom then
             ClearTomTomWaypoint(tomTomWaypoints[data.id])
             tomTomWaypoints[data.id] = nil
-        elseif DelveCompanionAccountData.trackingType == DelveCompanion.Definitions.WaypointTrackingType.mpe then
+        elseif DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) == DelveCompanion.Definitions.WaypointTrackingType.mpe then
             -- TODO: Add a method when new MPE API arrives.
             return
         else
@@ -318,7 +321,7 @@ function DelveCompanion_WaypointTrackerMixin:DisplayDelveTooltip(owner, anchor, 
         if self.isActive then
             GameTooltip_AddHighlightLine(tooltip, Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_CURRENT_TEXT, true)
 
-            if DelveCompanionAccountData.trackingType ~= DelveCompanion.Definitions.WaypointTrackingType.mpe then
+            if DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY) ~= DelveCompanion.Definitions.WaypointTrackingType.mpe then
                 GameTooltip_AddInstructionLine(tooltip, Lockit.UI_DELVE_INSTANCE_BUTTON_TOOLTIP_CLEAR_INSTRUCTION, true)
             else
                 -- TODO: Remove when new MPE API arrives.

@@ -90,17 +90,7 @@ end
 --- So its size and position can be set outside a Delve.
 ---@return boolean
 local function IsAddOnOptionsShown()
-    if not (SettingsPanel and SettingsPanel:IsShown() and SettingsPanel.GetCurrentCategory) then
-        return false
-    end
-
-    local settings = DelveCompanion.AddonSettings
-    if not settings then
-        return false
-    end
-
-    local current = SettingsPanel:GetCurrentCategory()
-    return current ~= nil and current == settings.optionsCategory
+    return DelveCompanion.AddonSettings:IsOptionsShown()
 end
 
 ---@param self InDelveWidget
@@ -111,7 +101,7 @@ function InDelveWidget:Refresh(isForced)
     local isInDelve = DelveCompanion.ProgressTracker.isDelveInProgress
     local isPreview = IsAddOnOptionsShown()
 
-    if not DelveCompanionAccountData.inDelveWidgetEnabled or not (isInDelve or isPreview) then
+    if not DelveCompanion.AddonSettings:Get(ENABLED_SAVE_KEY) or not (isInDelve or isPreview) then
         self:HideWidget()
         return
     end
@@ -140,7 +130,7 @@ function InDelveWidget:Refresh(isForced)
                 return
             end
 
-            local isStillEnabled = DelveCompanionAccountData.inDelveWidgetEnabled
+            local isStillEnabled = DelveCompanion.AddonSettings:Get(ENABLED_SAVE_KEY)
             local isStillVisible = DelveCompanion.ProgressTracker.isDelveInProgress or IsAddOnOptionsShown()
             if not isStillEnabled or not isStillVisible then
                 self.setupInProgress = false

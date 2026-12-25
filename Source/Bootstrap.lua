@@ -6,6 +6,8 @@ local DelveCompanion = AddonTbl.DelveCompanion
 local Logger = DelveCompanion.Logger
 ---@type Config
 local Config = DelveCompanion.Config
+---@type DelveCompanionSettings
+local AddonSettings = DelveCompanion.AddonSettings
 
 --#region Constants
 
@@ -27,14 +29,12 @@ local function OnAddonLoaded()
 
     CheckOptionalDependencies() -- Should be before any other initializations!
 
-    DelveCompanion.AddonSettings:ProcessAccountSave()
-    DelveCompanion.AddonSettings:ProcessCharacterSave()
+    AddonSettings:InitSaves() -- Should be before anything reads a setting.
+    Logger:Init()
 
     -- Before any frame is created. Also waits for PLAYER_LOGIN to give up a suite that never reports ready.
     DelveCompanion.UISkin:Init({
-        savedVariables = DelveCompanionAccountData,
-        saveKey = UI_SKIN_SAVE_KEY,
-        defaultEnabled = Config.DEFAULT_ACCOUNT_DATA[UI_SKIN_SAVE_KEY],
+        defaultEnabled = AddonSettings:Get(UI_SKIN_SAVE_KEY),
         log = function(message)
             Logger:Log("%s", message)
         end
@@ -48,7 +48,7 @@ end
 local function OnPlayerLogin()
     -- Logger:Log("[DelveCompanion Bootstrap] OnPlayerLogin start...")
 
-    DelveCompanion.AddonSettings:Init()
+    AddonSettings:Init()
     DelveCompanion.MinimapIcon:Init()
 
     DelveCompanion.Variables.maxLevelReached =
@@ -73,7 +73,6 @@ end
 
 -- 1st
 EventUtil.ContinueOnAddOnLoaded(addonName, function()
-    Logger:Init()
     OnAddonLoaded()
 end)
 

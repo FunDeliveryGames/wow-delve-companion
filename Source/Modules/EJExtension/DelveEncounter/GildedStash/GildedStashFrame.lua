@@ -14,6 +14,9 @@ local LRT = LibStub("LibResetTracker-1.0")
 
 --#region Constants
 
+---@type string
+local STASH_SAVE_KEY = "gildedStash"
+
 ---@type number[] Delays after the weekly reset before reading the progress. Server data updates a little after the reset itself.
 local RESET_RETRIEVE_DELAYS_SEC = { 5, 60 }
 
@@ -81,7 +84,7 @@ local function RetrieveStash()
         local stash = ReadStashWidget(widgetID)
         if stash then
             -- Logger:Log("[GildedStash] Widget %d: can save stash info", widgetID)
-            DelveCompanionCharacterData.gildedStash = stash
+            DelveCompanion.AddonSettings:Set(STASH_SAVE_KEY, stash)
             return true
         end
     end
@@ -90,13 +93,13 @@ local function RetrieveStash()
 end
 
 local function ClearStash()
-    DelveCompanionCharacterData.gildedStash = {}
+    DelveCompanion.AddonSettings:Set(STASH_SAVE_KEY, {})
 end
 
 --- Saved progress of the current week.
 ---@return GildedStashSave? # `nil` if it hasn't been retrieved this week.
 local function GetStash()
-    local stash = DelveCompanionCharacterData.gildedStash
+    local stash = DelveCompanion.AddonSettings:Get(STASH_SAVE_KEY)
     if not stash.updatedAt or LRT:HasResetSince(LRT.Period.Weekly, stash.updatedAt) then
         return nil
     end

@@ -17,7 +17,7 @@ The addon is organized around a central master table, `AddonTbl.DelveCompanion`,
 - `Variables` – runtime flags such as optional dependency availability, and frame references.
 - `Definitions` – enums, event names, and shared constants.
 - `DelvesData` – service that owns all Delves runtime data (see "Data model notes").
-- `AddonSettings` – account/character settings handling.
+- `AddonSettings` – the only access to saved variables (`Get`/`Set`/`ResetToDefault`), and the addon's Options pages.
 - `EJExtension` – integration with the Encounter Journal / Adventure Guide UI.
 - `ProgressTracker` – scenario-based Delve lifecycle tracking.
 - `InDelveWidget` – temporary frame shown during Delves.
@@ -81,7 +81,11 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 - [Source/Utility/ScrollUtilHelper.lua](Source/Utility/ScrollUtilHelper.lua) – scroll helper used by some UI frames.
 
 ### Settings and localization
-- [Source/Settings](Source/Settings) – settings UI and saved-variable synchronization.
+- [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
+- [Source/Settings](Source/Settings) – Delve Companion's settings on top of `SettingsCore`.
+  - `SettingsMain.lua` – `AddonSettings`: saves setup, migration, `Get`/`Set`.
+  - `OptionsPage.lua` – all setting rows. `RootPage.lua` – content of the main page (slash commands, translators, links).
+  - `SettingsControlTemplates.xml` – private row templates required by `SettingsCore` (they prevent taint).
 - [Locale](Locale) – localization files and XML registration.
 - [Release Notes](Release Notes) – release notes and packaging helpers.
 
@@ -113,7 +117,7 @@ This module hooks into the existing Delve Encounter window that Blizzard already
 - UI panels for Bountiful reward info, consumables, and Gilded Stash data;
 - a loot info button that opens a dedicated loot information frame.
 
-Gilded Stash progress is saved per character (`DelveCompanionCharacterData.gildedStash`) and only rendered by its frame. It is read once per week, and updated on `DELVE_EXITED`, after the weekly reset (LibResetTracker) and on login. These triggers are registered at file scope in `GildedStashFrame.lua`, because the frame itself exists only after the Encounter Journal loads. Reading works only in zones of the current expansion.
+Gilded Stash progress is saved per character (the `gildedStash` key) and only rendered by its frame. It is read once per week, and updated on `DELVE_EXITED`, after the weekly reset (LibResetTracker) and on login. These triggers are registered at file scope in `GildedStashFrame.lua`, because the frame itself exists only after the Encounter Journal loads. Reading works only in zones of the current expansion.
 
 Agent note: this is the place to look for UI extensions tied to the built-in Delve encounter view.
 
@@ -174,12 +178,12 @@ Location: [Source/Utility/UISkin](Source/Utility/UISkin)
 Makes addon frames match a supported UI suite. It does nothing when none is loaded, or when `uiSkinEnabled` is off (applied on reload).
 
 - `Core/` – the portable core, shared with other addons by copying the folder verbatim (see [Core/README.md](Source/Utility/UISkin/Core/README.md)). It never references Delve Companion: it exports itself as `AddonTbl.UISkin` and its state is file-private.
-  - `UISkin.lua` – the public interface. `Init(options)` is called on `ADDON_LOADED` with the injected settings (`savedVariables`, `saveKey`, `defaultEnabled`, `log`). It selects the first available adapter and waits for it to report ready, queueing requests meanwhile. It gives up 5 s after `PLAYER_LOGIN` (its own timer), e.g. when EllesmereUI skinning is off for this addon.
+  - `UISkin.lua` – the public interface. `Init(options)` is called on `ADDON_LOADED` with the injected settings (Delve Companion passes `defaultEnabled` and `log`). It selects the first available adapter and waits for it to report ready, queueing requests meanwhile. It gives up 5 s after `PLAYER_LOGIN` (its own timer), e.g. when EllesmereUI skinning is off for this addon.
   - `Ops.lua` – suite-agnostic helpers for recipes (`HideRegions`, `CreateHolder`, `FlatHighlight`).
   - `Adapters/ElvUI.lua`, `Adapters/EllesmereUI.lua` – one per suite, identified by `UISkin.Suite`. They implement the same primitives (`Window`, `Panel`, `StripPanel`, `Inset`, `Button`, `Tab`, `CloseButton`, `Checkbox`, `ScrollBar`, `Icon`, `IconQualityBorder`, `StatusBar`, `Font`, `TextColor`, ...) on top of the suite's public skinning API. Each follows the suite's own toggle for the Blizzard window our frames live in (the recipe's `host`).
 - `Recipes.lua` – Delve Companion's recipes, one per kind of addon frame, written against the primitives only. It also exposes the core as `DelveCompanion.UISkin`. A recipe is one function for all suites. Where suites genuinely differ, register per-suite variants instead (`{ default = fn, [Suite.ElvUI] = fn }`, shared steps in a local helper). This is the only mechanism: adapters carry no style flags.
 
-`Bootstrap` calls `UISkin:Init` with the `uiSkinEnabled` account key. Modules call `DelveCompanion.UISkin:Apply("<Recipe>", frame)` where they create a frame. Each recipe runs once per frame, so it is safe for pooled frames. Recipes run in `xpcall`: a failure is logged and never breaks a feature.
+`Bootstrap` calls `UISkin:Init` with the value of the `uiSkinEnabled` setting. Modules call `DelveCompanion.UISkin:Apply("<Recipe>", frame)` where they create a frame. Each recipe runs once per frame, so it is safe for pooled frames. Recipes run in `xpcall`: a failure is logged and never breaks a feature.
 
 The Encounter Journal tab chain uses `UISkin:GetTabLayout(Host.journal, tab)`. It returns `nil` unless the suite keeps its own chain (ElvUI), and `EJExtension` then uses the stock layout. EllesmereUI keeps none: Blizzard re-anchors the stock tabs on every show.
 
@@ -220,13 +224,16 @@ All Delves runtime data is owned by the `DelvesData` service ([Source/Services/D
 - The addon is frame-based and XML-driven. Many UI components are created dynamically from XML templates and mixins.
 - The central object is `DelveCompanion`, not a classic OOP hierarchy. Modules attach themselves to this table and use methods like `:Init()`, `:Refresh()`, and `:ProcessEvent()`.
 - A lot of behavior is tied to events from Blizzard’s Delves UI rather than to custom event buses. Expect hooks around `EncounterJournal`, `DelvesDifficultyPickerFrame`, `JourneysFrame`, and scenario events.
-- Settings are persisted via WoW SavedVariables and synced through `AddonSettings`.
+- Never use `DelveCompanionAccountData` / `DelveCompanionCharacterData` directly, and don't keep references to them. Use `DelveCompanion.AddonSettings:Get(key)` / `:Set(key, value)`: every change triggers `SETTING_CHANGE` (`key, value, scope`).
+- Always pass save keys to `Get`/`Set` as local constants (`local ENABLED_SAVE_KEY = "minimapIconEnabled"`), never as strings, even for a single use. The only exception is `Source/Settings/OptionsPage.lua`, where the keys are introduced (a test enforces it).
+- To add a setting: add its default and annotation in `Data/Config.lua`, then a row in `Source/Settings/OptionsPage.lua`. Unknown keys raise an error.
+- `Libs/wow-utility` is a submodule: commit and push changes in that repository first, then update the pointer here ("Update wow-utility" VS Code task). It must never reference Delve Companion.
 - Optional dependency support is explicit: TomTom, MapPinEnhanced, ElvUI and EllesmereUI are detected at startup and used conditionally.
 - New frames that use Blizzard art or templates should get a `UISkin` recipe. Add it to `Recipes.lua` and call `UISkin:Apply` where the frame is created.
 - Delves data comes from `DelvesData` only. Don't cache Delve state in modules or write fields on `DelveRecord`s; add a provider instead.
 - `Libs/LibResetTracker-1.0` must stay independent from the addon (no `DelveCompanion` references), so it can be reused in other addons.
 - `Source/Utility/UISkin/Core` must stay independent from the addon too (a test enforces it). Inject addon-specific values through `UISkin:Init`; put addon frames' styling in `Recipes.lua`.
-- Run `lua Tests/run.lua` after changing services, the library or the UISkin core.
+- Run `lua Tests/run.lua` after changing services, settings, the libraries or the UISkin core.
 
 ---
 

@@ -12,6 +12,15 @@ local Lockit = DelveCompanion.Lockit
 
 --#region Constants
 
+---@type string
+local DISPLAY_RULE_SAVE_KEY = "inDelveWidgetDisplayRule"
+---@type string
+local LAYOUT_SAVE_KEY = "inDelveWidgetLayout"
+---@type string
+local POINT_SAVE_KEY = "inDelveWidgetPoint"
+---@type string
+local SCALE_SAVE_KEY = "inDelveWidgetScale"
+
 ---@class (exact) DelveRespawnState
 ---@field Unknown number  -- Used for Reload UI and Logout cases in the midst of the Delve because there is no way to retrieve respawn state from the WoW API.
 ---@field NotActivated number
@@ -24,9 +33,10 @@ local RESPAWN_STATE = {
 
 ---@type string[]
 local SAVE_KEYS = {
-    "inDelveWidgetDisplayRule",
-    "inDelveWidgetLayout",
-    "inDelveWidgetScale"
+    DISPLAY_RULE_SAVE_KEY,
+    LAYOUT_SAVE_KEY,
+    POINT_SAVE_KEY,
+    SCALE_SAVE_KEY
 }
 
 ---@type string
@@ -127,7 +137,8 @@ function DelveCompanion_InDelveWidgetFrameMixin:OnLoad()
     -- Settings change
     do
         local function OnSettingChanged(_, changedVarKey, newValue)
-            if not tContains(SAVE_KEYS, changedVarKey) then
+            -- OnShow refreshes everything. Also, OnHide may finish a drag, which saves the position of a hidden widget
+            if not self:IsShown() or not tContains(SAVE_KEYS, changedVarKey) then
                 return
             end
             -- Logger:Log("[InDelveWidgetFrame] OnSettingChanged. Enabled: %s...", tostring(newValue))
@@ -239,11 +250,11 @@ function DelveCompanion_InDelveWidgetFrameMixin:Refresh()
     self:SetFrameStrata(self.previewMode and "HIGH" or "MEDIUM")
 
     -- Update the scale before the anchoring below, whose offsets are in the frame's own scaled space
-    self:SetScale(DelveCompanionAccountData.inDelveWidgetScale or 1)
+    self:SetScale(DelveCompanion.AddonSettings:Get(SCALE_SAVE_KEY) or 1)
 
     -- UI AddOns may replace the Objective Tracker. Without its header, the widget falls back to the custom position.
     local trackerHeader = ScenarioObjectiveTracker and ScenarioObjectiveTracker.Header
-    if DelveCompanionAccountData.inDelveWidgetDisplayRule == DelveCompanion.Definitions.InDelveWidgetDisplayRule.custom
+    if DelveCompanion.AddonSettings:Get(DISPLAY_RULE_SAVE_KEY) == DelveCompanion.Definitions.InDelveWidgetDisplayRule.custom
         or not trackerHeader then
         self.DragCatcher:SetShown(self.previewMode)
 
@@ -251,7 +262,7 @@ function DelveCompanion_InDelveWidgetFrameMixin:Refresh()
         if not self.isMovingWidget then
             self:ClearAllPoints()
 
-            local saved = DelveCompanionAccountData.inDelveWidgetPoint
+            local saved = DelveCompanion.AddonSettings:Get(POINT_SAVE_KEY)
             if type(saved) ~= "table" or not saved.point then
                 saved = {
                     point = "CENTER",
@@ -276,14 +287,14 @@ function DelveCompanion_InDelveWidgetFrameMixin:Refresh()
 
         ---@type string
         local point =
-            DelveCompanionAccountData.inDelveWidgetDisplayRule ==
+            DelveCompanion.AddonSettings:Get(DISPLAY_RULE_SAVE_KEY) ==
             DelveCompanion.Definitions.InDelveWidgetDisplayRule.left
             and "TOPRIGHT"
             or "TOPLEFT"
 
         ---@type string
         local relativePoint =
-            DelveCompanionAccountData.inDelveWidgetDisplayRule ==
+            DelveCompanion.AddonSettings:Get(DISPLAY_RULE_SAVE_KEY) ==
             DelveCompanion.Definitions.InDelveWidgetDisplayRule.left
             and "TOPLEFT"
             or "TOPRIGHT"
@@ -369,9 +380,9 @@ function DelveCompanion_InDelveWidgetFrameMixin:Refresh()
     do
         local buttons = self.Buttons
 
-        if DelveCompanionAccountData.inDelveWidgetLayout == DelveCompanion.Definitions.InDelveWidgetLayout.vertical then
+        if DelveCompanion.AddonSettings:Get(LAYOUT_SAVE_KEY) == DelveCompanion.Definitions.InDelveWidgetLayout.vertical then
             Mixin(buttons, VerticalLayoutMixin)
-        elseif DelveCompanionAccountData.inDelveWidgetLayout == DelveCompanion.Definitions.InDelveWidgetLayout.horizontal then
+        elseif DelveCompanion.AddonSettings:Get(LAYOUT_SAVE_KEY) == DelveCompanion.Definitions.InDelveWidgetLayout.horizontal then
             Mixin(buttons, HorizontalLayoutMixin)
         end
 
@@ -399,7 +410,7 @@ function DelveCompanion_InDelveWidgetFrameMixin:SavePosition()
         y = y,
         scale = self:GetScale()
     }
-    DelveCompanionAccountData.inDelveWidgetPoint = pointData
+    DelveCompanion.AddonSettings:Set(POINT_SAVE_KEY, pointData)
 end
 
 ---@param self InDelveWidgetFrame

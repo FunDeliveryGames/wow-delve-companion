@@ -13,6 +13,9 @@ local Lockit = DelveCompanion.Lockit
 --#region Constants
 
 ---@type string
+local AUTO_EXIT_SAVE_KEY = "delveAutoExitEnabled"
+
+---@type string
 local EVENT_FRAME_NAME = "DelveCompanionProgressTrackingFrame"
 ---@type number
 local SCENARIO_DELVE_TYPE = 8
@@ -72,7 +75,7 @@ function ProgressTracker:Init()
     ---@param which string The name of the StaticPopup being shown.
     ---@param data number ID of the shown StaticPopup.
     hooksecurefunc("StaticPopup_Show", function(which, text_arg1, text_arg2, data)
-        if data == EXIT_DELVE_STATIC_POPUP_ID and DelveCompanionAccountData.delveAutoExitEnabled then
+        if data == EXIT_DELVE_STATIC_POPUP_ID and DelveCompanion.AddonSettings:Get(AUTO_EXIT_SAVE_KEY) then
             C_PartyInfo.DelveTeleportOut()
         end
     end)

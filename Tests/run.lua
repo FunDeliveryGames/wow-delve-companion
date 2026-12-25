@@ -12,7 +12,8 @@ local SPECS = {
     "spec/LibResetTracker_spec.lua",
     "spec/DelvesData_spec.lua",
     "spec/GildedStash_spec.lua",
-    "spec/UISkin_spec.lua"
+    "spec/UISkin_spec.lua",
+    "spec/SettingsCore_spec.lua"
 }
 
 for _, spec in ipairs(SPECS) do

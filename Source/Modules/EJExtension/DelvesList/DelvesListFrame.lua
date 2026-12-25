@@ -139,7 +139,7 @@ function DelveCompanion_DelvesListFrameMixin:OnLoad()
             else
                 local templateWidth, _ = view:GetTemplateSizeFromElementData(elementData)
                 local totalHeight = C_XMLUtil.GetTemplateInfo("DelveCompanionDelveInstanceButtonTemplate").height
-                    + (DelveCompanionAccountData[INFO_WIDGET_SAVE_KEY]
+                    + (DelveCompanion.AddonSettings:Get(INFO_WIDGET_SAVE_KEY)
                         and C_XMLUtil.GetTemplateInfo("DelveCompanionDLDelveInfoWidgetTemplate").height
                         or 0)
                 return templateWidth, totalHeight

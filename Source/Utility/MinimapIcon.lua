@@ -16,6 +16,8 @@ local ldbIcon = LibStub("LibDBIcon-1.0")
 
 ---@type string
 local ENABLED_SAVE_KEY = "minimapIconEnabled"
+---@type string
+local ICON_DATA_SAVE_KEY = "ldbIconData"
 
 ---@type string
 local LDB_NAME = addonName .. "_LDBIcon"
@@ -50,8 +52,8 @@ function DelveCompanionMinimapIcon:Init()
     })
     self.iconObj = mapIcon
 
-    local db = DelveCompanionCharacterData.ldbIconData
-    db.hide = not DelveCompanionAccountData.minimapIconEnabled
+    local db = DelveCompanion.AddonSettings:Get(ICON_DATA_SAVE_KEY)
+    db.hide = not DelveCompanion.AddonSettings:Get(ENABLED_SAVE_KEY)
     ldbIcon:Register(LDB_NAME, mapIcon, db)
 
     do

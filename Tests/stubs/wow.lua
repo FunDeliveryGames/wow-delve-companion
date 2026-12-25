@@ -34,6 +34,10 @@ local ADDON_FILES = {
     "Source/Services/DelvesData/Providers/StoryProvider.lua"
 }
 
+--- Shared settings core, in the order of its Include.xml.
+Harness.SETTINGS_CORE_DIR = "Libs/wow-utility/Source/SettingsCore"
+Harness.SETTINGS_CORE_FILES = { "SettingsCore.lua", "Rows.lua", "Pages.lua", "RootPage.lua" }
+
 local function ShallowCopy(tbl)
     local copy = {}
     for key, value in pairs(tbl) do
@@ -233,6 +237,21 @@ function HarnessMixin:LoadAddon()
         self:LoadFile(file, "DelveCompanion", self.addonTable)
     end
     return self.addonTable.DelveCompanion
+end
+
+--- Load the shared settings core into an addon table.
+function HarnessMixin:LoadSettingsCore(name, addonTable)
+    for _, file in ipairs(Harness.SETTINGS_CORE_FILES) do
+        self:LoadFile(Harness.SETTINGS_CORE_DIR .. "/" .. file, name, addonTable)
+    end
+    return addonTable.SettingsCore
+end
+
+--- Load the addon's settings and initialize the saves from the environment. Call after `LoadAddon`.
+function HarnessMixin:LoadSettings()
+    self:LoadSettingsCore("DelveCompanion", self.addonTable)
+    self:LoadFile("Source/Settings/SettingsMain.lua", "DelveCompanion", self.addonTable)
+    self.addonTable.DelveCompanion.AddonSettings:InitSaves()
 end
 --#endregion
 

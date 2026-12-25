@@ -34,6 +34,7 @@ local function Start(save)
     }
     h.factionData = { renownLevel = 10 }
     h.env.DelveCompanionCharacterData = { gildedStash = save or {} }
+    h:LoadSettings()
     h:LoadFile("Source/Modules/EJExtension/DelveEncounter/GildedStash/GildedStashFrame.lua", "DelveCompanion",
         h.addonTable)
 
