@@ -72,7 +72,7 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 - [Source/Modules/TooltipExtension](Source/Modules/TooltipExtension) – tooltip post-processing for game items and currencies.
 
 ### Utility components
-- [Source/Utility/CustomActionWidget.lua](Source/Utility/CustomActionWidget.lua) – generic widget used to render icons, item/currency/spell/achievement/toy data, and optional click behavior.
+- [Source/Utility/CustomActionWidget.lua](Source/Utility/CustomActionWidget.lua) – Delve Companion's template and mixin of the shared `ActionWidget`: icons of items, currencies, spells, achievements and toys, with optional click behavior.
 - [Source/Utility/WaypointTracker.lua](Source/Utility/WaypointTracker.lua) – waypoint setting support for SuperTrack, TomTom, and MapPinEnhanced.
 - [Source/Utility/MinimapIcon.lua](Source/Utility/MinimapIcon.lua) – optional minimap entry point.
 - [Source/Utility/SlashCmd.lua](Source/Utility/SlashCmd.lua) – slash command handling.
@@ -81,7 +81,7 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 - [Source/Utility/ScrollUtilHelper.lua](Source/Utility/ScrollUtilHelper.lua) – scroll helper used by some UI frames.
 
 ### Settings and localization
-- [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `UISkin` matches addon frames to a UI suite (see [UISkin](#uiskin)). `Timing` provides restartable, cancellable timers and countdowns (see its [README](Libs/wow-utility/Source/Timing/README.md)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
+- [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `UISkin` matches addon frames to a UI suite (see [UISkin](#uiskin)). `Timing` provides restartable, cancellable timers and countdowns (see its [README](Libs/wow-utility/Source/Timing/README.md)). `ActionWidget` is the game entity icon widget (see [CustomActionWidget](#customactionwidget)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
 - [Source/Settings](Source/Settings) – Delve Companion's settings on top of `SettingsCore`.
   - `SettingsMain.lua` – `AddonSettings`: saves setup, migration, `Get`/`Set`.
   - `OptionsPage.lua` – all setting rows. `RootPage.lua` – content of the main page (slash commands, translators, links).
@@ -157,9 +157,13 @@ Agent note: this is mostly a presentation/UX module and depends strongly on the 
 ### 6) Utility components
 
 #### CustomActionWidget
-Location: [Source/Utility/CustomActionWidget.lua](Source/Utility/CustomActionWidget.lua)
+Location: [Libs/wow-utility/Source/ActionWidget](Libs/wow-utility/Source/ActionWidget) (shared core), [Source/Utility/CustomActionWidget.lua](Source/Utility/CustomActionWidget.lua) (Delve Companion's template and mixin)
 
-A reusable UI widget that can display an icon for items, spells, currencies, achievements, or toys. It can optionally behave like a clickable button and can show a label, cooldown overlay, mask, or border.
+A reusable UI widget that can display an icon for items, spells, currencies, achievements, or toys. It can optionally behave like a clickable button and can show a label, cooldown overlay, or border. The circle mask (`useMask`) doesn't work at the moment.
+
+- The shared core, part of the `wow-utility` submodule, holds the logic and creates the layout from Lua (see its [README](Libs/wow-utility/Source/ActionWidget/README.md) for the KeyValues and methods).
+- The addon declares the thin template `DelveCompanionCustomActionWidgetTemplate`, because template and mixin names are global. Its mixin applies the `ActionWidget` skin recipe.
+- `Icon`, `Label` etc. are created by the base `OnLoad`: overriding mixins must call it first, and XML can't anchor to them.
 
 #### WaypointTracker
 Location: [Source/Utility/WaypointTracker.lua](Source/Utility/WaypointTracker.lua)

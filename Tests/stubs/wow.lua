@@ -41,6 +41,9 @@ Harness.SETTINGS_CORE_FILES = { "SettingsCore.lua", "Rows.lua", "Pages.lua", "Ro
 --- Shared timers.
 Harness.TIMING_DIR = "Libs/wow-utility/Source/Timing"
 
+--- Shared entity icon widget.
+Harness.ACTION_WIDGET_DIR = "Libs/wow-utility/Source/ActionWidget"
+
 local function ShallowCopy(tbl)
     local copy = {}
     for key, value in pairs(tbl) do
@@ -236,6 +239,7 @@ end
 --- Load libs and the addon files used by DelvesData. Returns the addon master table.
 function HarnessMixin:LoadAddon()
     self:LoadLibs()
+    self:LoadActionWidget("DelveCompanion", self.addonTable)
     for _, file in ipairs(ADDON_FILES) do
         self:LoadFile(file, "DelveCompanion", self.addonTable)
     end
@@ -246,6 +250,12 @@ end
 function HarnessMixin:LoadTiming(name, addonTable)
     self:LoadFile(Harness.TIMING_DIR .. "/Timing.lua", name, addonTable)
     return addonTable.Timing
+end
+
+--- Load the shared entity icon widget into an addon table.
+function HarnessMixin:LoadActionWidget(name, addonTable)
+    self:LoadFile(Harness.ACTION_WIDGET_DIR .. "/ActionWidget.lua", name, addonTable)
+    return addonTable.ActionWidget
 end
 
 --- Load the shared settings core into an addon table.

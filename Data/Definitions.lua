@@ -8,25 +8,9 @@ local DelveCompanion = AddonTbl.DelveCompanion
 local Definitions = {}
 DelveCompanion.Definitions = Definitions
 
---- Game entity ID type used to retrieve its data from the Blizzard API. Primarly used for displaying tooltips of the corresponding type.
----@class (exact) CodeType
----@field Item string Alias for `item`.
----@field Spell string Alias for `spell`.
----@field Currency string Alias for `currency`.
----@field Achievement string Alias for `achievement`.
----@field Toy string Alias for `toy`.
-Definitions.CodeType = {
-    Item = "item",
-    Spell = "spell",
-    Currency = "currency",
-    Achievement = "achievement",
-    Toy = "toy"
-}
-setmetatable(Definitions.CodeType, {
-    __tostring = function()
-        return "CodeType"
-    end
-})
+--- Game entity ID type, shared with the [ActionWidget](lua://ActionWidget) component.
+---@type CodeType
+Definitions.CodeType = AddonTbl.ActionWidget.CodeType
 
 --- Table of AddOns different modules depend on. Blizzard AddOns can be loaded on demand.
 ---@class (exact) DependencyAddonName

@@ -294,6 +294,7 @@ One feature can also be split across several modules. Auto-exit has its setting 
 
 ### Utility
 - **CustomActionWidget**
+  - **Done (2026-12-25).** The logic moved to the shared `ActionWidget` component ([Libs/wow-utility](../Libs/wow-utility/Source/ActionWidget)), which fixes the cooldown lookup, the nil checks and the async toy icon. `useMask` is unchanged. The line links below refer to the old file.
   - **Bug (latent).** `UpdateCooldown` always calls `C_Item.GetItemCooldown(frameCode)` ([CustomActionWidget.lua:260](../Source/Utility/CustomActionWidget.lua#L260)). For Spell, Currency and Achievement widgets, the ID gets looked up as an item ID. ID ranges in different namespaces overlap (for example, achievement IDs in the 40xxx range overlap WotLK item IDs), so the widget can show an unrelated item's cooldown swipe. The `enable` handling also differs from Blizzard's `CooldownFrame_Set`: it hides the cooldown when enabled. Limit this to Item and Toy widgets and use `CooldownFrame_Set`.
   - **Dead.** The `useMask` code path is commented out ("DOESN'T WORK IN MIDNIGHT"), yet `useMask` still changes what elements anchor to, and no template sets it.
   - **Risk.** `GetCurrencyInfo(code).iconFileID` has no nil check ([:220](../Source/Utility/CustomActionWidget.lua#L220)). The async toy-icon callback doesn't check that `frameCode` is still the same item.
