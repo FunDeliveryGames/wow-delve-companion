@@ -64,6 +64,7 @@ end
 function WaypointTracker:Init()
     Core:Init({
         title = Lockit.UI_ADDON_NAME,
+        icon = C_AddOns.GetAddOnMetadata(addonName, "IconTexture"),
         provider = DelveCompanion.AddonSettings:Get(TRACKING_TYPE_SAVE_KEY),
         changeEvent = DelveCompanion.Definitions.Events.WAYPOINT_CHANGED,
         log = function(message)

@@ -167,6 +167,7 @@ local function Start(options)
 
     tracker:Init({
         title = "Test Addon",
+        icon = "interface/icons/test",
         provider = options.provider and tracker.Provider[options.provider],
         changeEvent = CHANGED,
         log = function(message)
@@ -414,6 +415,7 @@ Case("MapPinEnhanced: pins go to the addon's group", function()
     T.Equals(info.groupID, ADDON)
     T.Equals(info.source, ADDON)
     T.Equals(info.name, "Test Addon")
+    T.Equals(info.icon, "interface/icons/test")
 
     local data = state.mpe.groups[ADDON].pins[1].data
     T.ListEquals({ data.mapID, data.x, data.y }, { MAP, 0.38, 0.74 })
@@ -491,12 +493,20 @@ end)
 
 --#region Delve Companion
 
+local TOC_ICON = "interface/icons/toc_icon"
+
 --- Start Delve Companion's waypoints.
 local function StartAddon()
     local h = Harness.New()
     local addon = h:LoadAddon()
     local game = FakeGame(h)
     local tomtom = FakeTomTom(h)
+    local mpe = FakeMPE(h)
+    h.env.C_AddOns = {
+        GetAddOnMetadata = function(_, field)
+            return field == "IconTexture" and TOC_ICON or nil
+        end
+    }
     addon.Variables.tomTomAvailable = true
     h:LoadSettings()
     h:LoadFile("Source/Utility/WaypointTracker.lua", "DelveCompanion", h.addonTable)
@@ -510,7 +520,7 @@ local function StartAddon()
         isBountiful = false,
         config = { coordinates = { x = 32.74, y = 76.87 } }
     }
-    return addon, record, game, tomtom
+    return addon, record, game, tomtom, mpe
 end
 
 Case("Delve Companion: a Delve on the map gets a waypoint to its POI", function()
@@ -549,5 +559,12 @@ Case("Delve Companion: the setting switches the provider", function()
     T.Equals(#tomtom.added, 1)
     T.Equals(tomtom.added[1].opts.from, "Delve Companion")
     T.True(addon.WaypointTracker:IsActive(record))
+end)
+
+Case("Delve Companion: the MapPinEnhanced group has the icon from the TOC", function()
+    local addon, record, _, _, mpe = StartAddon()
+    addon.AddonSettings:Set("trackingType", addon.Definitions.WaypointTrackingType.MapPinEnhanced)
+    addon.WaypointTracker:Toggle(record)
+    T.Equals(mpe.registered[1].icon, TOC_ICON)
 end)
 --#endregion
