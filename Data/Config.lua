@@ -217,7 +217,7 @@ Config.DELVE_MAPS = {
         2255, -- Azj-Kahet
     },
     [LE_EXPANSION_MIDNIGHT] = {
-        2587, -- The Mantle Vault
+        -- 2587, -- The Mantle Vault
         -- 2393, -- Silvermoon City
         2512, -- The Coiled Isle
         2395, -- Eversong Woods
@@ -229,6 +229,9 @@ Config.DELVE_MAPS = {
 }
 
 -- TODO: Remove after 12.2 release.
+if DelveCompanion.Variables.isPTR then
+    table.insert(Config.DELVE_MAPS[LE_EXPANSION_MIDNIGHT], 1, 2587)
+end
 table.insert(Config.DELVE_MAPS[LE_EXPANSION_MIDNIGHT], DelveCompanion.Variables.isPTR and 2 or 7, 2393)
 
 ---@class (exact) DelveConfigAchievements
