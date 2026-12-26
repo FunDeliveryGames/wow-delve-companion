@@ -221,8 +221,8 @@ end
 ---@param isForced boolean
 function DelveCompanion_InDelveWidgetFrameMixin:PrepareWidget(isForced)
     local expansion = self.previewMode and LE_EXPANSION_LEVEL_CURRENT or self.delveExpansion
-    self.Lure:Set(Config.NEMESIS_LURE[expansion])
-    self.Map:Set(Config.BOUNTY_MAPS[expansion])
+    self.Lure:Set(Config.NEMESIS_LURE)
+    self.Map:Set(Config.BOUNTY_MAP)
     self.Radar:Set(Config.LOOT_RADAR_ITEM_CODE)
 
     self.respawnState = isForced and RESPAWN_STATE.Unknown or RESPAWN_STATE.NotActivated
@@ -326,7 +326,7 @@ function DelveCompanion_InDelveWidgetFrameMixin:Refresh()
 
         if isCurrentSeason and frame.itemCode then
             local hasItemNow = C_Item.GetItemCount(frame.itemCode) > 0
-            local activeBountySpell = DelveCompanion.Config.BOUNTY_ACTIVATED_SPELL[expansion]
+            local activeBountySpell = DelveCompanion.Config.BOUNTY_ACTIVATED_SPELL
             local isAvailable = hasItemNow                                       -- Has the bounty map
                 and C_UnitAuras.GetPlayerAuraBySpellID(activeBountySpell) == nil -- Doesn't have an active map buff
             frame:RefreshInteraction(isAvailable)

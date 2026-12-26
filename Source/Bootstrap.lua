@@ -28,12 +28,12 @@ end
 local function OnAddonLoaded()
     -- Logger:Log("[DelveCompanion Bootstrap] OnAddonLoaded start...")
 
-    CheckOptionalDependencies() -- Should be before any other initializations!
+    CheckOptionalDependencies() -- 1st
+    AddonSettings:InitSaves()   -- 2nd
 
-    AddonSettings:InitSaves() -- Should be before anything reads a setting.
     Logger:Init()
 
-    -- Before any frame is created. Also waits for PLAYER_LOGIN to give up a suite that never reports ready.
+    -- Before any frame is created.
     DelveCompanion.UISkin:Init({
         defaultEnabled = AddonSettings:Get(UI_SKIN_SAVE_KEY),
         log = function(message)

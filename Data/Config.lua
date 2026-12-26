@@ -128,21 +128,16 @@ Config.MANA_CRYSTALS_CURRENCY_CODE = 3356
 Config.LOOT_RADAR_ITEM_CODE = 244193
 -- Config.LOOT_RADAR_ACTIVATED_SPELL = 1236623 -- USELESS at the moment. There is no buff or aura when the radar is active.
 
----@type table<number, number> Item ID of a Nemesis lure. #SEASONAL
-Config.NEMESIS_LURE = {
-    [LE_EXPANSION_LEVEL_CURRENT] = (not DelveCompanion.Variables.isPTR) and 275910 or 286630 -- Scalebound Herald's Flute
-}
+---@type number Item ID of a Nemesis lure. #SEASONAL
+Config.NEMESIS_LURE = (not DelveCompanion.Variables.isPTR) and 275910 or 286630 -- Scalebound Herald's Flute
 
 --#region Bounty Map.
 
----@type table<number, number> Item ID of Bounty Map. #SEASONAL
-Config.BOUNTY_MAPS = {
-    [LE_EXPANSION_LEVEL_CURRENT] = (not DelveCompanion.Variables.isPTR) and 274374 or 286013 -- Trovehunter's Bounty
-}
----@type table<number, number> Spell ID of the active Bounty Map.
-Config.BOUNTY_ACTIVATED_SPELL = {
-    [LE_EXPANSION_LEVEL_CURRENT] = 1254631 -- Trovehunter's Bounty
-}
+---@type number Item ID of Bounty Map. #SEASONAL
+Config.BOUNTY_MAP = (not DelveCompanion.Variables.isPTR) and 274374 or 286013 -- Trovehunter's Bounty
+
+---@type number Spell ID of the active Bounty Map.
+Config.BOUNTY_ACTIVATED_SPELL = 1254631 -- Trovehunter's Bounty
 
 ---@type number Weekly cap of maps (per character).
 Config.BOUNTY_MAP_MAX_PER_WEEK = 1
@@ -152,7 +147,7 @@ Config.BOUNTY_MAP_QUEST = 86371
 
 --#region Gilded Stash
 
----@type number[] UIWidget IDs of [Gilded Stash](https://wago.tools/db2/UiWidget). Different Delves use different widgets, and updates add new ones.
+---@type number[] UIWidget IDs of [Gilded Stash](https://wago.tools/db2/UiWidget). Different Delves use different widgets which are available depending on zone. But all of them display the same information. #SEASONAL
 Config.GILDED_STASH_UI_WIDGET_IDS = {
     7591,
     8227,
@@ -169,7 +164,7 @@ Config.GILDED_STASH_JOURNEY_LEVEL_REQUIRED = 4
 Config.GILDED_STASH_MYTH_CRESTS = 5
 --#endregion
 
---#region Seasonal modifiers
+--#region #SEASONAL modifiers
 
 ---@type number Spell ID of [Nemesis Strongbox](https://www.wowhead.com/spell=1270179/nemesis-strongbox).
 Config.AFFIX_NEMESIS_SPELL_CODE = 1270179
@@ -194,17 +189,17 @@ Config.AFFIX_DUNDUN_OPTION_IDS = {
 }
 --#endregion
 
-
 ---@type table<number, number> Quest ID required to unlock a Companion.
+--- Grouped by LE_EXPANSION enum.
 Config.COMPANION_UNLOCK_QUEST = {
     [LE_EXPANSION_WAR_WITHIN] = 78464,
     [LE_EXPANSION_MIDNIGHT] = 86636
 }
 
-
 --#region Delves data
 
----@type table<number, number> [uiMapID](https://warcraft.wiki.gg/wiki/UiMapID) of continents with delves by expansion.
+---@type table<number, number> [uiMapID](https://warcraft.wiki.gg/wiki/UiMapID) of continents with delves.
+--- Grouped by LE_EXPANSION enum.
 Config.DELVE_CONTINENTS = {
     [LE_EXPANSION_WAR_WITHIN] = 2274, -- Khaz Algar
     [LE_EXPANSION_MIDNIGHT] = 2537    -- Quel'Thalas
@@ -258,7 +253,8 @@ table.insert(Config.DELVE_MAPS[LE_EXPANSION_MIDNIGHT], DelveCompanion.Variables.
 ---@field nemesisInfo DelveConfigNemesisInfo?
 ---@field labyrinthInfo DelveConfigLabyrinthInfo?
 
----@type table<number, DelveConfig[]> Table of all Delves in the game and their parameters. Indexed by LE_EXPANSION enum.
+---@type table<number, DelveConfig[]> Table of all Delves in the game and their parameters.
+--- Grouped by LE_EXPANSION enum.
 Config.DELVES_CONFIG = {
     [LE_EXPANSION_WAR_WITHIN] = {
         -- Earthcrawl Mines
@@ -774,7 +770,7 @@ end
 
 --#endregion
 
----@type table<UpgradeTrackType, number>
+---@type table<UpgradeTrackType, number> #SEASONAL
 Config.UPGRADE_CRESTS = {
     [DelveCompanion.Definitions.UpgradeTrackType.adventurer] = 3596,
     [DelveCompanion.Definitions.UpgradeTrackType.veteran] = 3604,
@@ -799,9 +795,9 @@ end
 ---@class (exact) LootRarity
 ---@field from number Left value of the range, inclusive.
 ---@field to number Right value of the range, inclusive.
----@field quality Enum.ItemQuality Quality required to get its color (to respect Color Overrides).
+---@field quality Enum.ItemQuality Quality required to get its color (to tolerate Color Overrides).
 
----@type LootRarity[]
+---@type LootRarity[] #SEASONAL
 Config.LOOT_RARITY = {
     [1] = {
         from = 266,
@@ -841,7 +837,7 @@ Config.LOOT_RARITY = {
 ---@field map DelveLootData? Loot player gets from the Bounty Map chest completing the corresponding Delve Tier. Can be nil because Bounty Map reward is unavailable for some tiers.
 ---@field vault DelveLootData? Loot player gets from the Great Vault completing the corresponding Delve Tier.
 
---- Indexed table of Delves Loot information (index = Tier).
+--- Indexed table of Delves Loot information (index = Tier). #SEASONAL
 ---@type DelveLootInfo[]
 Config.DELVES_LOOT_INFO_DATA = {
     [1] = {
