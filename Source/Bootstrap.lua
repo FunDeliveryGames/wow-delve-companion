@@ -62,7 +62,7 @@ local function OnPlayerLogin()
     DelveCompanion.PlayerChoiceExtension:Init()
 
     DelveCompanion.DelvesData:Init()
-    DelveCompanion_TooltipExtension_Init()
+    DelveCompanion.TooltipExtension:Init()
 
     EventUtil.ContinueOnAddOnLoaded(DelveCompanion.Definitions.DependencyAddonName.encounterJournal,
         function()

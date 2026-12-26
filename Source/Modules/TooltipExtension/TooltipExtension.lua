@@ -7,14 +7,16 @@ local DelveCompanion = AddonTbl.DelveCompanion
 local Logger = DelveCompanion.Logger
 ---@type Config
 local Config = DelveCompanion.Config
----@type Lockit
-local Lockit = DelveCompanion.Lockit
 
 --#region Constants
 
 ---@type string
 local ENABLED_SAVE_KEY = "keysCapTooltipEnabled"
 --#endregion
+
+---@class (exact) TooltipExtension
+local TooltipExtension = {}
+DelveCompanion.TooltipExtension = TooltipExtension
 
 --- Compose a text with the amount of collected currency
 ---@param collected number
@@ -47,14 +49,14 @@ local function GetMapInfoText()
     return mapInfoText
 end
 
---- Helper function to parse a toltip and find a matching line by the pattern.
+--- Helper function to parse a tooltip and find a line containing the text.
 ---@param tooltip GameTooltip
----@param matchPattern string
+---@param textToFind string Plain text, not a pattern.
 ---@return FontString|nil # The matching line, or `nil` if no matching line is found or it contains a secret value.
-local function FindLineInTooltip(tooltip, matchPattern)
+local function FindLineInTooltip(tooltip, textToFind)
     for i = 1, tooltip:NumLines(), 1 do
         ---@type FontString
-        local line = _G["GameTooltipTextLeft" .. i]
+        local line = tooltip:GetLeftLine(i)
 
         if line == nil then
             break
@@ -62,11 +64,11 @@ local function FindLineInTooltip(tooltip, matchPattern)
 
         local text = line:GetText()
 
-        if text == nil or issecretvalue(text) then
+        if issecretvalue(text) or text == nil then
             break
         end
 
-        if strmatch(text, matchPattern) then
+        if strfind(text, textToFind, 1, true) then
             return line
         end
     end
@@ -101,25 +103,9 @@ local function GetPrimaryData(tooltipDataHandler)
     return data
 end
 
---- Post Call for a `GameTooltip` of type `Enum.TooltipDataType.Currency`. Used to add additional lines into the tooltip.
----@param tooltipDataHandler table [TooltipDataHandlerMixin](https://www.townlong-yak.com/framexml/live/Blizzard_SharedXMLGame/TooltipDataHandler.lua#189).
----@param ... any
-local function TooltipPostCallCurrency(tooltipDataHandler, ...)
-    if not CanProcessTooltip() then
-        return
-    end
-
-    local primaryData = GetPrimaryData(tooltipDataHandler)
-
-    if primaryData == nil then
-        return
-    end
-end
-
 --- Post Call for a `GameTooltip` of type `Enum.TooltipDataType.Item`. Used to add additional lines into the tooltip.
 ---@param tooltipDataHandler table [TooltipDataHandlerMixin](https://www.townlong-yak.com/framexml/live/Blizzard_SharedXMLGame/TooltipDataHandler.lua#189).
----@param ... any
-local function TooltipPostCallItem(tooltipDataHandler, ...)
+local function TooltipPostCallItem(tooltipDataHandler)
     if not CanProcessTooltip() then
         return
     end
@@ -131,6 +117,10 @@ local function TooltipPostCallItem(tooltipDataHandler, ...)
     end
 
     local tooltipId = primaryData.id
+    if issecretvalue(tooltipId) then
+        return
+    end
+
     if tooltipId == Config.BOUNTY_MAP then
         -- Logger:Log("[TooltipExtension] Bounty map tooltip")
 
@@ -139,13 +129,18 @@ local function TooltipPostCallItem(tooltipDataHandler, ...)
         local line = FindLineInTooltip(tooltipDataHandler, lineToMatch)
 
         if line then
-            local text = format(line:GetText() .. "\n%s", GetMapInfoText())
-            line:SetText(text)
+            local text = line:GetText()
+            local mapInfoText = GetMapInfoText()
+
+            -- The post call may run several times for the same lines, e.g. when more data is appended to the tooltip.
+            if not strfind(text, mapInfoText, 1, true) then
+                line:SetText(text .. "\n" .. mapInfoText)
+            end
         end
     end
 end
 
-function DelveCompanion_TooltipExtension_Init()
-    -- TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Currency, TooltipPostCallCurrency) -- Not used at the moment
+---@param self TooltipExtension
+function TooltipExtension:Init()
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, TooltipPostCallItem)
 end

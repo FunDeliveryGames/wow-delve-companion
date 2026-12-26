@@ -236,7 +236,7 @@ All Delves runtime data is owned by the `DelvesData` service ([Source/Services/D
 - Delves data comes from `DelvesData` only. Don't cache Delve state in modules or write fields on `DelveRecord`s; add a provider instead.
 - `Libs/LibResetTracker-1.0` must stay independent from the addon (no `DelveCompanion` references), so it can be reused in other addons.
 - A test enforces that the shared `UISkin` stays independent from the addon. Inject addon-specific values through `UISkin:Init`; put addon frames' styling in `Recipes.lua`.
-- Run `lua Tests/run.lua` after changing services, settings, the libraries, the shared `wow-utility` components, `ProgressTracker` or `GossipExtension`.
+- Run `lua Tests/run.lua` after changing services, settings, the libraries, the shared `wow-utility` components, `ProgressTracker`, `GossipExtension` or `TooltipExtension`.
 
 ---
 

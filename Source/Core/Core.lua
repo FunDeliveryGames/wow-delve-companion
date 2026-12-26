@@ -17,6 +17,7 @@ local addonName, AddonTbl = ...
 ---@field UISkin UISkin
 ---@field WaypointTracker DelveWaypointTracker
 ---@field PlayerChoiceExtension PlayerChoiceExtension
+---@field TooltipExtension TooltipExtension
 local DelveCompanion = {}
 AddonTbl.DelveCompanion = DelveCompanion
 

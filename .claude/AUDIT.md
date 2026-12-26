@@ -28,7 +28,7 @@
 
 ### Where AGENTS.md is inaccurate or incomplete
 - *"Modules use `:Init()`, `:Refresh()`, `:ProcessEvent()`"*: this is only partly true.
-  - TooltipExtension is a global function (`DelveCompanion_TooltipExtension_Init`).
+  - TooltipExtension is a global function (`DelveCompanion_TooltipExtension_Init`). Fixed 2026-12-26.
   - LootInfo is a lazily created singleton stored in `Variables`.
   - WaypointTracker is created once per button.
   - DelvesList and DelveEncounter are sub-tables that EJExtension initializes.
@@ -163,7 +163,7 @@ Four communication mechanisms are mixed, with no rule for which to use when:
    - InDelveWidget reads `AddonSettings.optionsCategory`.
 3. **Global functions used as an internal API:**
    - MinimapIcon and SlashCmd both call `DelveCompanion_CompartmentOnClick`. SlashCmd passes a fake `"LeftButton"` ([SlashCmd.lua:21](../Source/Utility/SlashCmd.lua#L21)).
-   - `DelveCompanion_TooltipExtension_Init`.
+   - `DelveCompanion_TooltipExtension_Init` (removed 2026-12-26).
 4. **Global SavedVariables tables** (see A2).
 
 One feature can also be split across several modules. Auto-exit has its setting in Settings, its checkbox and 10-second "just exited" flag in GossipExtension, and the actual `StaticPopup_Show` hook in ProgressTracker ([ProgressTracker.lua:74](../Source/Modules/ProgressTracker/ProgressTracker.lua#L74)).
@@ -289,9 +289,9 @@ One feature can also be split across several modules. Auto-exit has its setting 
 - **Positive.** The setup/refresh token pattern here is the right one to reuse elsewhere (see A5).
 
 ### TooltipExtension
-- **Bug.** `FindLineInTooltip` loops over `tooltip:NumLines()` for whichever tooltip fired the post-call, but it reads the lines from `_G["GameTooltipTextLeft"..i]` ([TooltipExtension.lua:57](../Source/Modules/TooltipExtension/TooltipExtension.lua#L57)). `TooltipDataProcessor` post-calls also fire for ItemRefTooltip, the shopping tooltips and embedded tooltips. For those, the code searches the wrong tooltip and may edit it. Use `tooltip:GetName().."TextLeft"..i`, or better, append with `tooltip:AddLine(...)` instead of rewriting a line.
-- **Risk.** The 2026.04.2 changelog says tooltip modifications were disabled to stop the `MoneyFrame` taint, but this code path still rewrites GameTooltip FontStrings ([:143](../Source/Modules/TooltipExtension/TooltipExtension.lua#L143)). If the post-call runs twice on the same lines, the text gets appended twice.
-- **Design.** `ITEM_UNIQUE` is used as a pattern ([:69](../Source/Modules/TooltipExtension/TooltipExtension.lua#L69)). The currency post-call is dead code. The module is a global function rather than `DelveCompanion.TooltipExtension`.
+- **Bug (fixed 2026-12-26: lines are read with `tooltip:GetLeftLine(i)`).** `FindLineInTooltip` loops over `tooltip:NumLines()` for whichever tooltip fired the post-call, but it reads the lines from `_G["GameTooltipTextLeft"..i]` ([TooltipExtension.lua:57](../Source/Modules/TooltipExtension/TooltipExtension.lua#L57)). `TooltipDataProcessor` post-calls also fire for ItemRefTooltip, the shopping tooltips and embedded tooltips. For those, the code searches the wrong tooltip and may edit it. Use `tooltip:GetName().."TextLeft"..i`, or better, append with `tooltip:AddLine(...)` instead of rewriting a line.
+- **Risk.** The 2026.04.2 changelog says tooltip modifications were disabled to stop the `MoneyFrame` taint, but this code path still rewrites GameTooltip FontStrings ([:143](../Source/Modules/TooltipExtension/TooltipExtension.lua#L143)). If the post-call runs twice on the same lines, the text gets appended twice. *(Double append fixed 2026-12-26. The taint risk remains: the line is still rewritten.)*
+- **Design (fixed 2026-12-26).** `ITEM_UNIQUE` is used as a pattern ([:69](../Source/Modules/TooltipExtension/TooltipExtension.lua#L69)). The currency post-call is dead code. The module is a global function rather than `DelveCompanion.TooltipExtension`.
 
 ### Utility
 - **CustomActionWidget**

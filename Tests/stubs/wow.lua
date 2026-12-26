@@ -316,6 +316,7 @@ function HarnessMixin:CreateEnv()
     env.unpack = table.unpack
     env.bit = bit32
     env.format = string.format
+    env.strfind = string.find
     env.strmatch = string.match
     env.strlower = string.lower
     env.strtrim = function(text)
