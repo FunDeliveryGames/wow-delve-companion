@@ -18,7 +18,7 @@ Path to WoW AddOns folder: _ptr_.
 Path to WoW AddOns folder: _xptr_.
 
 .EXAMPLE
-.\pack_addon_mainline.ps1
+.\update_addon.ps1
 -yamlPath ".\\.pkgmeta"
 -addonsFolderRetail "C:\\Program Files\\World of Warcraft\\_retail_\\Interface\\AddOns"
 -addonsFolderPtr "C:\\Program Files\\World of Warcraft\\_ptr_\\Interface\\AddOns"

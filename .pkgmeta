@@ -4,18 +4,16 @@
 package-as: DelveCompanion
 
 manual-changelog:
-  filename: Release Notes/CurseForge.md
+  filename: ReleaseNotes.md
   markup-type: markdown
 
 ignore:
-  - Releases
-  - Release Notes
   - Tests
   - README.md
   - LICENSE
   - CHANGELOG.md
+  - ReleaseNotes.md
   - update_addon.ps1
-  - pack_addon_mainline.ps1
   - format-style
   - Source/SharedAnnotations.lua
   - Libs/*/README.md

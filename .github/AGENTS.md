@@ -86,7 +86,7 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
   - `OptionsPage.lua` – all setting rows. `RootPage.lua` – content of the main page (slash commands, translators, links).
   - `SettingsControlTemplates.xml` – private row templates required by `SettingsCore` (they prevent taint).
 - [Locale](Locale) – localization files and XML registration.
-- [Release Notes](Release Notes) – release notes and packaging helpers.
+- [Release Notes](ReleaseNotes.md) – release notes and packaging helpers.
 
 ---
 

@@ -1,13 +1,8 @@
 # Builds the addon and publishes it to CurseForge, WoWInterface, Wago and GitHub.
-#
-# Test run (never uploads): Actions -> Release -> Run workflow.
-# Release: push a version tag, e.g. v2026.12.2.
+# Release: push a version tag following the format: v{year}.{month}.{release_number_in_that_month} (e.g. v2026.12.1).
 #
 # Publishing is OFF until the repository variable PUBLISH_ENABLED is set to "true"
-# (Settings -> Secrets and variables -> Actions -> Variables). Until then, a pushed tag is a test run too.
-#
-# Each run shows the final release notes and the packaged files on its Summary page
-# and attaches them, together with the zip, as the "preview" artifact.
+# Each run shows the final release notes and the packaged files on its Summary page and attaches them, together with the zip, as the "preview" artifact.
 name: Release
 
 on:
@@ -22,21 +17,21 @@ on:
         type: string
 
 permissions:
-  contents: write # Create the GitHub release.
+  contents: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
     env:
       PUBLISH: ${{ github.event_name == 'push' && vars.PUBLISH_ENABLED == 'true' }}
-      WEBSITE_NOTES: Release Notes/CurseForge.md # Same file as "manual-changelog" in .pkgmeta.
+      WEBSITE_NOTES: ReleaseNotes.md # Same file as "manual-changelog" in .pkgmeta.
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          submodules: true # wow-utility
+          submodules: true
 
       - name: Determine version
         env:

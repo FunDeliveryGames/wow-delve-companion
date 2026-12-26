@@ -1,5 +1,10 @@
 # Change Log
 
+## [2026.12.2] - 26 December 2026
+- Update localization.
+- Initial preparations for 12.2.
+- Fixed a few issues that might appear from time to time.
+
 ## [2026.12.1] - 04 December 2026
 - **Dundun Automation**: Add a new option to select Dundun rewards automatically. The Abundant reward is always selected with this feature eneabled. The Lesser reward is optional, it can be selected anytime depending on your needs.
     - It's **__disabled__** by default. It can be toggled in the addon options.
