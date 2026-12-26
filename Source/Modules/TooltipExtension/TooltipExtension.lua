@@ -131,7 +131,7 @@ local function TooltipPostCallItem(tooltipDataHandler, ...)
     end
 
     local tooltipId = primaryData.id
-    if tContains(Config.BOUNTY_MAPS, tooltipId) then
+    if tooltipId == Config.BOUNTY_MAP then
         -- Logger:Log("[TooltipExtension] Bounty map tooltip")
 
         ---@type string

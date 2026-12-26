@@ -83,7 +83,7 @@ function DelveCompanion_DelveEncounterConsumablesFrameMixin:UpdateConsumables()
 
         -- Bounty Map
         do
-            local mapCode = Config.BOUNTY_MAPS[expansion]
+            local mapCode = Config.BOUNTY_MAP
             local widget = self.BountyMap
 
             widget:SetFrameInfo(DelveCompanion.Definitions.CodeType.Item, mapCode)
