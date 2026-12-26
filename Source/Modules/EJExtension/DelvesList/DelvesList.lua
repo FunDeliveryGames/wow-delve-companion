@@ -65,6 +65,10 @@ function DelvesList:CreateDelvesTabButton(EncounterJournal)
     button:SetParentKey(DELVES_TAB_PARENT_KEY)
     button:SetText(_G["DELVES_LABEL"])
     button:SetID(EJ_DELVES_TAB_BUTTON_ID)
+    -- The template's OnClick also calls `C_EncounterJournal.SetTab`, which is protected and can't be called by addons. So just select the tab.
+    button:SetScript("OnClick", function(tab)
+        EJ_ContentTab_Select(tab:GetID())
+    end)
     DelveCompanion.UISkin:Apply("DelvesTab", button)
 
     self.TabButton = button
