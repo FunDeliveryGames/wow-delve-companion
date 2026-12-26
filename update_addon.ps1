@@ -56,10 +56,12 @@ if ([string]::IsNullOrEmpty($addonsFolderBeta)) {
 
 # ======= READ & PARSE YAML =======
 $yamlContent = Get-Content $yamlPath
+$sourceDir = Get-Location
 
 $packageAs = ""
-$ignoreDirs = @()
-$ignoreFiles = @()
+# The packager always skips everything that starts with a dot. Do the same here.
+$ignoreDirs = @(".*")
+$ignoreFiles = @(".*")
 $inIgnore = $false
 
 foreach ($line in $yamlContent) {
@@ -75,19 +77,30 @@ foreach ($line in $yamlContent) {
         continue
     }
 
+    # Any other top-level key ends the ignore list.
+    if ($line -match '^[^\s#-]') {
+        $inIgnore = $false
+    }
+
     if (-not $inIgnore -or -not $trimmed.StartsWith('-')) {
         continue
     }
 
+    # Paths are relative to the root, same as in the packager. Full paths make robocopy skip only the exact file or folder.
     $item = $trimmed.TrimStart('-').Trim()
-    $item = ($item -split '#', 2)[0].Trim()  # strip inline comments
+    $itemPath = Join-Path $sourceDir.Path ($item -replace '/', '\')
 
-    if ($line -match '#folder') {
-        # Robocopy /XD only accepts directory NAMES, not paths
-        $ignoreDirs += (Split-Path $item -Leaf)
+    if ($item.Contains('*')) {
+        # Robocopy doesn't support wildcards in paths. "*" matches subfolders too, same as in the packager.
+        $ignoreFiles += Get-ChildItem -Path $sourceDir.Path -Recurse -File |
+            Where-Object { $_.FullName -like $itemPath } |
+            ForEach-Object { $_.FullName }
+    }
+    elseif (Test-Path $itemPath -PathType Container) {
+        $ignoreDirs += $itemPath
     }
     else {
-        $ignoreFiles += $item
+        $ignoreFiles += $itemPath
     }
 }
 
@@ -101,7 +114,6 @@ $yamlFileName = Split-Path $yamlPath -Leaf
 $ignoreFiles += $yamlFileName
 
 # ======= DETERMINE DIRECTORIES =======
-$sourceDir = Get-Location
 $targetDirs = @()
 $targetDirs += Join-Path $addonsFolderRetail $packageAs
 $targetDirs += Join-Path $addonsFolderPtr $packageAs

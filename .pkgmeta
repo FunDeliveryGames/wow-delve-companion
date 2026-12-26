@@ -1,19 +1,21 @@
+# Used by the packager (.github/workflows/release.yml) and update_addon.ps1.
+# Paths are relative to the root. Files and folders starting with a dot are always skipped.
+# Do not add comments after values: the packager treats them as a part of the value.
 package-as: DelveCompanion
+
+manual-changelog:
+  filename: Release Notes/CurseForge.md
+  markup-type: markdown
+
 ignore:
-  - .vscode #folder
-  - .git #folder
-  - .github #folder
-  - .claude #folder
-  - Releases #folder
-  - Release Notes #folder
-  - Tests #folder
-  - .git
-  - .gitmodules
-  - .gitignore
+  - Releases
+  - Release Notes
+  - Tests
   - README.md
   - LICENSE
   - CHANGELOG.md
   - update_addon.ps1
   - pack_addon_mainline.ps1
-  - SharedAnnotations.lua
   - format-style
+  - Source/SharedAnnotations.lua
+  - Libs/*/README.md

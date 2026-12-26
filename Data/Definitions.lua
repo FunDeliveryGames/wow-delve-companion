@@ -127,10 +127,10 @@ Definitions.DelveKind = {
 
 --- Completion state of the active Story Variant of a Delve.
 ---@class (exact) DelveStoryStatus
----@field Unknown number The Story Variant could not be read (e.g. its data is not loaded yet).
+---@field Unknown number The Story Variant could not be read (e.g. its data is not loaded yet), or the Delve never has any (Nemesis, Labyrinth).
 ---@field NotCompleted number The variant is part of the story achievement and not completed.
 ---@field Completed number The variant is part of the story achievement and completed.
----@field NotTracked number The variant is not part of the story achievement (added mid-expansion), or the Delve has no story achievement. Displayed as completed.
+---@field NotTracked number The variant is not part of the story achievement (added mid-expansion), or a regular Delve has no story achievement. Displayed as completed.
 Definitions.DelveStoryStatus = {
     Unknown = 0,
     NotCompleted = 1,
