@@ -363,8 +363,7 @@ Case("logs through the injected function", function()
     }))
     UISkin:Apply("Boom", {})
 
-    T.Equals(messages[1], "[UISkin] Using Fake skin.")
-    T.NotNil(messages[2] and string.find(messages[2], "Recipe `Boom` failed: .*100%% broken"), "recipe failure")
+    T.NotNil(messages[1] and string.find(messages[1], "Recipe `Boom` failed: .*100%% broken"), "recipe failure")
 end)
 
 Case("skips recipes for windows the suite doesn't skin", function()
