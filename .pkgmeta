@@ -15,5 +15,4 @@ ignore:
   - ReleaseNotes.md
   - update_addon.ps1
   - format-style
-  - Source/SharedAnnotations.lua
   - Libs/*/README.md

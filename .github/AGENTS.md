@@ -81,12 +81,13 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 
 ### Settings and localization
 - [Libs/wow-utility](Libs/wow-utility) – git submodule with components shared between the author's addons. `SettingsCore` handles saves, change events and Blizzard Options pages (see its [README](Libs/wow-utility/Source/SettingsCore/README.md)). `UISkin` matches addon frames to a UI suite (see [UISkin](#uiskin)). `Timing` provides restartable, cancellable timers and countdowns (see its [README](Libs/wow-utility/Source/Timing/README.md)). `ActionWidget` is the game entity icon widget (see [CustomActionWidget](#customactionwidget)). `WaypointTracker` sets waypoints through SuperTrack, TomTom or MapPinEnhanced (see [WaypointTracker](#waypointtracker)). `ScrollHelper` connects a ScrollFrame to a horizontal scroll bar (see its [README](Libs/wow-utility/Source/ScrollHelper/README.md)). `Images/Flags` holds the language flags. Clone with `--recurse-submodules`, or run `git submodule update --init`.
+- [CustomAnnotations.lua](../Source/.annotations/CustomAnnotations.lua) – annotations only Delve Companion needs. Both are editor-only: never add them to the TOC. The packager and `update_addon.ps1` skip them because their folders start with a dot.
 - [Source/Settings](Source/Settings) – Delve Companion's settings on top of `SettingsCore`.
   - `SettingsMain.lua` – `AddonSettings`: saves setup, migration, `Get`/`Set`.
   - `OptionsPage.lua` – all setting rows. `RootPage.lua` – content of the main page (slash commands, translators, links).
   - `SettingsControlTemplates.xml` – private row templates required by `SettingsCore` (they prevent taint).
 - [Locale](Locale) – localization files and XML registration.
-- [Release Notes](ReleaseNotes.md) – release notes and packaging helpers.
+- [Release Notes](../ReleaseNotes.md) – release notes and packaging helpers.
 
 ---
 
