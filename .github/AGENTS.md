@@ -199,6 +199,8 @@ Location: [Source/Modules/TooltipExtension/TooltipExtension.lua](Source/Modules/
 
 A lightweight tooltip enhancement module. At the moment it mainly appends extra information to item tooltips (for example, Bounty Map-related data) via tooltip post-calls.
 
+It also shows the completion status next to the Story Variant line in the tooltips of Delves on the World Map. These tooltips have no `Enum.TooltipDataType`, so post-calls never run for them: the module listens to `AreaPOIPin.MouseOver` (`EventRegistry`) instead. The line is a `TextWithState` UI widget, not a tooltip line, so it can't be a real double line: the status is the addon's own font string on the right side of the tooltip, hidden when the tooltip is cleared. The handler runs on every tooltip update, so it must stay cheap and repeatable.
+
 ---
 
 ## Data model notes

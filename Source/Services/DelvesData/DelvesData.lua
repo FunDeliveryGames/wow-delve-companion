@@ -595,7 +595,7 @@ function DelvesData:Get(mapID)
 end
 
 ---@param self DelvesData
----@param poiID number Regular or Bountiful areaPoiID of a Delve.
+---@param poiID number Any areaPoiID of a Delve: regular, Bountiful or the continent map one.
 ---@return DelveRecord?
 function DelvesData:GetByPoi(poiID)
     return byPoi[poiID]

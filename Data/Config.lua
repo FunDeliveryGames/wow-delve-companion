@@ -246,7 +246,7 @@ table.insert(Config.DELVE_MAPS[LE_EXPANSION_MIDNIGHT], DelveCompanion.Variables.
 --- Table with Delve parameters.
 ---@class (exact) DelveConfig
 ---@field uiMapID number Delve [uiMapID](https://warcraft.wiki.gg/wiki/UiMapID).
----@field poiIDs {regular: number, bountiful: number?} Delve [areaPoiIDs](https://wago.tools/db2/areapoi).
+---@field poiIDs {regular: number, bountiful: number?, continent: number?} Delve [areaPoiIDs](https://wago.tools/db2/areapoi). `continent`: a separate POI displaying the Bountiful Delve on the continent map (since Midnight).
 ---@field atlasBgID string [AtlasID](https://warcraft.wiki.gg/wiki/AtlasID) used to get Delve's background texture. These are grouped into separate atlases for major patches.
 ---@field achievements DelveConfigAchievements Achievement IDs related to the Delve.
 ---@field coordinates MapCoord? Delve entrance coordinates. Used primarly for Boss Delves and non-Blizzard waypoints (e.g. TomTom).
@@ -516,7 +516,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2505,
             poiIDs = {
                 regular = 8435,
-                bountiful = 8436
+                bountiful = 8436,
+                continent = 8668
             },
             atlasBgID = "delve-entrance-background-gulf-of-memory",
             achievements = {
@@ -529,7 +530,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2545,
             poiIDs = {
                 regular = 8427,
-                bountiful = 8428
+                bountiful = 8428,
+                continent = 8665
             },
             atlasBgID = "delve-entrance-background-parhelion-plaza",
             achievements = {
@@ -542,7 +544,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2535,
             poiIDs = {
                 regular = 8443,
-                bountiful = 8444
+                bountiful = 8444,
+                continent = 8677
             },
             atlasBgID = "delve-entrance-background-atal-aman",
             achievements = {
@@ -555,7 +558,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2577,
             poiIDs = {
                 regular = 8425,
-                bountiful = 8426
+                bountiful = 8426,
+                continent = 8670
             },
             atlasBgID = "delve-entrance-background-collegiate-calamity",
             achievements = {
@@ -568,7 +572,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2506,
             poiIDs = {
                 regular = 8431,
-                bountiful = 8432
+                bountiful = 8432,
+                continent = 8666
             },
             atlasBgID = "delve-entrance-background-shadowguard-point",
             achievements = {
@@ -581,7 +586,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2510,
             poiIDs = {
                 regular = 8433,
-                bountiful = 8434
+                bountiful = 8434,
+                continent = 8669
             },
             atlasBgID = "delve-entrance-background-the-grudge-pit",
             achievements = {
@@ -594,7 +600,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2503,
             poiIDs = {
                 regular = 8441,
-                bountiful = 8442
+                bountiful = 8442,
+                continent = 8678
             },
             atlasBgID = "delve-entrance-background-twilight-crypts",
             achievements = {
@@ -607,7 +614,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2502,
             poiIDs = {
                 regular = 8437,
-                bountiful = 8438
+                bountiful = 8438,
+                continent = 8673
             },
             atlasBgID = "delve-entrance-background-the-shadow-enclave",
             achievements = {
@@ -620,7 +628,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2525,
             poiIDs = {
                 regular = 8439,
-                bountiful = 8440
+                bountiful = 8440,
+                continent = 8674
             },
             atlasBgID = "delve-entrance-background-the-darkway",
             achievements = {
@@ -633,7 +642,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2528,
             poiIDs = {
                 regular = 8429,
-                bountiful = 8430
+                bountiful = 8430,
+                continent = 8667
             },
             atlasBgID = "delve-entrance-background-sunkiller-sanctum",
             achievements = {
@@ -665,7 +675,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2635,
             poiIDs = {
                 regular = 8761,
-                bountiful = 8760
+                bountiful = 8760,
+                continent = 8759
             },
             atlasBgID = "delve-entrance-background-ulatek02",
             achievements = {
@@ -678,7 +689,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2633,
             poiIDs = {
                 regular = 8764,
-                bountiful = 8763
+                bountiful = 8763,
+                continent = 8762
             },
             atlasBgID = "delve-entrance-background-ulatek01",
             achievements = {
@@ -710,7 +722,8 @@ Config.DELVES_CONFIG = {
             uiMapID = 2647,
             poiIDs = {
                 regular = 9036,
-                bountiful = 9035
+                bountiful = 9035,
+                continent = 9037
             },
             coordinates = {
                 x = 62.5,
@@ -736,7 +749,8 @@ if DelveCompanion.Variables.isPTR then
             uiMapID = 2728,
             poiIDs = {
                 regular = 8817,
-                bountiful = 9018
+                bountiful = 9018,
+                continent = 9019
             },
             atlasBgID = "delve-entrance-background-coreway-descent",
             achievements = {

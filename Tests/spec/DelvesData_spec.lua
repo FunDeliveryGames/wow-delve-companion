@@ -59,7 +59,7 @@ local FIXTURE_DELVES_CONFIG = {
         }
     },
     [11] = {
-        { uiMapID = ATALAMAN, poiIDs = { regular = 8443, bountiful = 8444 }, achievements = { chest = 61863, story = 61729 } },
+        { uiMapID = ATALAMAN, poiIDs = { regular = 8443, bountiful = 8444, continent = 8677 }, achievements = { chest = 61863, story = 61729 } },
         {
             uiMapID = LABYRINTH,
             poiIDs = { regular = 9036, bountiful = 9035 },
@@ -133,6 +133,7 @@ Case("builds records with static fields and kinds", function()
     T.Equals(DelvesData:Get(LABYRINTH).kind, kinds.Labyrinth)
     T.Equals(DelvesData:GetByPoi(7787), earthcrawl, "bountiful POI")
     T.Equals(DelvesData:GetByPoi(7863), earthcrawl, "regular POI")
+    T.Equals(DelvesData:GetByPoi(8677), DelvesData:Get(ATALAMAN), "continent map POI")
     T.Equals(DelvesData:GetByStoryAchievement(40527), earthcrawl)
     T.Equals(#h.errors, 0)
 end)
