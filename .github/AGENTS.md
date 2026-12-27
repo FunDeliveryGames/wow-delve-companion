@@ -98,7 +98,7 @@ Location: [Source/Modules/EJExtension/DelvesList](Source/Modules/EJExtension/Del
 
 This is the addon’s core feature. It injects a custom Delves tab into the Encounter Journal / Adventure Guide and builds a dedicated Delves list UI. The module is responsible for:
 
-- creating the custom tab button inside the Encounter Journal;
+- creating the custom tab button inside the Encounter Journal, with an icon in its title while any Delve has an incomplete Story Variant;
 - populating the Delves list by expansion and map;
 - wiring the expansion dropdown so the Delves list behaves like a first-class tab;
 - preparing list elements for individual Delves.

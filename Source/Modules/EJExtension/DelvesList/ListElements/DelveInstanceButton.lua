@@ -107,9 +107,15 @@ end
 
 --#region XML Annotations
 
+--- Plays `AttentionAnim` while shown (`AnimateWhileShownTemplate`), in sync with the icons of other Delves.
+---@class (exact) NotCompletedStoryIcon : Frame
+---@field Icon Texture
+---@field Pulse Texture
+---@field AttentionAnim AnimationGroup
+
 ---@class (exact) RightIconsContainer : HorizontalLayoutFrame
 ---@field WaypointIcon Frame
----@field NotCompletedStoryIcon Frame
+---@field NotCompletedStoryIcon NotCompletedStoryIcon
 
 --- `DelveCompanionDelveInstanceButtonTemplate`
 ---@class (exact) DelveInstanceButtonXml : Button
