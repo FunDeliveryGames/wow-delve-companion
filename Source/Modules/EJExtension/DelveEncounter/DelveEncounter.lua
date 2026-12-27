@@ -175,7 +175,12 @@ function DelveEncounter:CreateLootInfoButton(parent)
 
         local tooltip = GameTooltip
         tooltip:SetOwner(button, "ANCHOR_TOP")
-        GameTooltip_AddInstructionLine(tooltip, Lockit.UI_LOOT_INFO_BUTTON_TOOLTIP_INSTRUCTION, true)
+
+        if InCombatLockdown() then
+            GameTooltip_AddErrorLine(tooltip, _G["ERR_AFFECTING_COMBAT"], true)
+        else
+            GameTooltip_AddInstructionLine(tooltip, Lockit.UI_LOOT_INFO_BUTTON_TOOLTIP_INSTRUCTION, true)
+        end
 
         tooltip:Show()
     end)
