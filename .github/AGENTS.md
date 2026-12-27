@@ -21,6 +21,7 @@ The addon is organized around a central master table, `AddonTbl.DelveCompanion`,
 - `EJExtension` – integration with the Encounter Journal / Adventure Guide UI.
 - `ProgressTracker` – scenario-based Delve lifecycle tracking.
 - `InDelveWidget` – temporary frame shown during Delves.
+- `WeeklyStats` – records completed Delves of every character. No UI yet.
 - `GossipExtension` – auto-enter and Delves gossip enhancements.
 - `MinimapIcon` – optional minimap access point.
 - `UISkin` – restyles addon frames to match a supported UI suite (ElvUI, EllesmereUI).
@@ -28,7 +29,7 @@ The addon is organized around a central master table, `AddonTbl.DelveCompanion`,
 Bootstrapping happens in two phases via `Source/Bootstrap.lua`:
 
 1. `ADDON_LOADED` – initialize saved variables, optional dependencies, `UISkin`, and preload UI frames.
-2. `PLAYER_LOGIN` – initialize settings, minimap icon, progress tracker, in-delve widget, gossip extension, `DelvesData`, and tooltips. `EJExtension` initializes once `Blizzard_EncounterJournal` is loaded (deferred at the end of this phase).
+2. `PLAYER_LOGIN` – initialize settings, minimap icon, progress tracker, in-delve widget, gossip extension, `DelvesData`, `WeeklyStats`, and tooltips. `EJExtension` initializes once `Blizzard_EncounterJournal` is loaded (deferred at the end of this phase).
 
 Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Modules`. Services never reference modules or frames.
 
@@ -69,6 +70,7 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 - [Source/Modules/ProgressTracker](Source/Modules/ProgressTracker) – lifecycle tracking for active Delves.
   - Monitors scenario state, completion events, respawn events, and exit transitions.
   - Drives the In-Delve widget.
+- [Source/Modules/WeeklyStats](Source/Modules/WeeklyStats) – history of completed Delves, built on the Progress Tracker events.
 - [Source/Modules/TooltipExtension](Source/Modules/TooltipExtension) – tooltip post-processing for game items and currencies.
 
 ### Utility components
@@ -143,7 +145,7 @@ This module tracks the lifecycle of a Delve session by reacting to scenario and 
 - a Delve is exited;
 - a respawn is activated.
 
-The tracked state is broadcast through `Definitions.Events.PROGRESS_TRACKER` so other components can react.
+The tracked state is broadcast through `Definitions.Events.PROGRESS_TRACKER` so other components can react. Events are processed with a delay, so `DELVE_IN_PROGRESS` and `DELVE_COMPLETED` carry the server time of the original event. `DELVE_COMPLETED` fires once per Delve, always before `DELVE_EXITED`.
 
 Agent note: if you need to add or change behavior tied to “in Delve” state, start here.
 
@@ -154,7 +156,18 @@ The In-Delve Widget is a separate UI frame shown while the player is inside a De
 
 Agent note: this is mostly a presentation/UX module and depends strongly on the Progress Tracker state.
 
-### 6) Utility components
+### 6) Weekly Stats
+Location: [Source/Modules/WeeklyStats](Source/Modules/WeeklyStats)
+
+Records every completed Delve of every character. Only the logic: there is no UI yet.
+
+- `WeeklyStats.lua` – the run in progress: start, pause, resume, discard, complete. It is kept in the character save (`activeDelveRun`), so it survives a reload and a short logout. Leaving the Delve discards it. After a login it is resumed only if the player is still in the same Delve (map, instance ID, scenario stage). The location is checked twice before discarding, because scenario data can arrive late.
+- `RunSnapshot.lua` – reads the current Delve from the game (tier, players inside, spec, companion and its curios). Returns `nil` for missing or secret data. Companions are party members for the game, so they are excluded with `UnitInPartyIsAI`.
+- `RunHistory.lua` – the only code that uses the `delveRuns` account save. A UI should read runs with `GetRuns(filter)`, `GetSummary(filter)` and `GetCharacters()`, and refresh on `Definitions.Events.WEEKLY_STATS.RUN_ADDED`.
+
+Runs are never removed: a week is a filter. The save must stay below 262,143 distinct constants (Lua 5.1 limit per file), otherwise WoW can't load it and all account data is lost. A run adds about two (its timestamps). Increase `delveRuns.version` when the layout changes.
+
+### 7) Utility components
 
 #### CustomActionWidget
 Location: [Libs/wow-utility/Source/ActionWidget](Libs/wow-utility/Source/ActionWidget) (shared core), [Source/Utility/CustomActionWidget.lua](Source/Utility/CustomActionWidget.lua) (Delve Companion's template and mixin)
@@ -219,7 +232,7 @@ All Delves runtime data is owned by the `DelvesData` service ([Source/Services/D
 
 **Adding data.** Register a provider with `DelvesData:RegisterProvider({ name, fields, events?, resets?, InitRecord?, FilterEvent?, Refresh })`. Each field has exactly one owning provider; providers write only through `ctx:Set(record, field, value)`, which tracks changes. Providers run in registration order and may read fields of earlier providers.
 
-**Debugging.** `/delvecomp data` prints all records; `/delvecomp data reset` simulates a daily reset.
+**Debugging.** `/delvecomp data` prints all records; `/delvecomp data reset` simulates a daily reset. `/delvecomp runs` prints this week's completed Delves and what the game reports about the current one; `/delvecomp runs all` prints all characters.
 
 ---
 
@@ -238,7 +251,7 @@ All Delves runtime data is owned by the `DelvesData` service ([Source/Services/D
 - Delves data comes from `DelvesData` only. Don't cache Delve state in modules or write fields on `DelveRecord`s; add a provider instead.
 - `Libs/LibResetTracker-1.0` must stay independent from the addon (no `DelveCompanion` references), so it can be reused in other addons.
 - A test enforces that the shared `UISkin` stays independent from the addon. Inject addon-specific values through `UISkin:Init`; put addon frames' styling in `Recipes.lua`.
-- Run `lua Tests/run.lua` after changing services, settings, the libraries, the shared `wow-utility` components, `ProgressTracker`, `GossipExtension` or `TooltipExtension`.
+- Run `lua Tests/run.lua` after changing services, settings, the libraries, the shared `wow-utility` components, `ProgressTracker`, `WeeklyStats`, `GossipExtension` or `TooltipExtension`.
 
 ---
 

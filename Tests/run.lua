@@ -18,6 +18,7 @@ local SPECS = {
     "spec/ActionWidget_spec.lua",
     "spec/WaypointTracker_spec.lua",
     "spec/ProgressTracker_spec.lua",
+    "spec/WeeklyStats_spec.lua",
     "spec/GossipExtension_spec.lua",
     "spec/TooltipExtension_spec.lua"
 }

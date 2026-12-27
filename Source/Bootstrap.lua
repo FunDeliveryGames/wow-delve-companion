@@ -60,9 +60,9 @@ local function OnPlayerLogin()
     DelveCompanion.InDelveWidget:Init()
     DelveCompanion.GossipExtension:Init()
     DelveCompanion.PlayerChoiceExtension:Init()
-    DelveCompanion.WeeklyStats:Init()
 
     DelveCompanion.DelvesData:Init()
+    DelveCompanion.WeeklyStats:Init()
     DelveCompanion.TooltipExtension:Init()
 
     EventUtil.ContinueOnAddOnLoaded(DelveCompanion.Definitions.DependencyAddonName.encounterJournal,

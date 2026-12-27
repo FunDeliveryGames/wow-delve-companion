@@ -19,6 +19,56 @@ end
 
 --#region Save Data
 
+--- A completed Delve. Optional fields are `nil` when the game doesn't provide the data.
+--- Weekday and local time are not saved: get them with `date("*t", startedAt)`.
+---@class (exact) DelveRun
+---@field mapID number ID of the [DelveRecord](lua://DelveRecord).
+---@field tier number?
+---@field tierText string? Displayed tier, only if it's not a number (e.g. `??` in Nemesis Delves).
+---@field story string? Label of the Story Variant, in the language of the client.
+---@field bountiful boolean? `true` or `nil`.
+---@field startedAt number Server time.
+---@field finishedAt number Server time at which the Treasure Room was opened.
+---@field duration number Seconds spent inside until then. Offline time is not included.
+---@field joinedLate boolean? `true` if the Delve was already in progress when the tracking started, so `duration` is incomplete.
+---@field week number? Server time at which the week of the completion started.
+---@field deaths number Deaths of the player's character.
+---@field players number The most players inside at once, including this one. Companions are not counted.
+---@field playersAtEnd number Players inside at the completion.
+---@field spec number? Specialization ID of the player.
+---@field role string? Role of the player: `TANK`, `HEALER` or `DAMAGER`.
+---@field companion number? Companion ID.
+---@field companionRole number? `Enum.CompanionRoleType`.
+---@field combatCurio number? Spell ID.
+---@field utilityCurio number? Spell ID.
+
+--- The run in progress. Every field is `nil` when there is none.
+---@class (exact) ActiveDelveRun
+---@field mapID number?
+---@field tier number?
+---@field tierText string?
+---@field story string?
+---@field bountiful boolean?
+---@field startedAt number?
+---@field joinedLate boolean?
+---@field deaths number?
+---@field isDead boolean? Whether the last death is still not over, so it's not counted again after a reload.
+---@field players number?
+---@field duration number? Seconds spent inside before the last pause.
+---@field pausedAt number? Server time of the last pause (reload, logout).
+---@field stage number? Last seen scenario stage.
+---@field serverID number? ID of the instance, if the game provides it.
+
+---@class (exact) DelveRunsCharacter
+---@field name string
+---@field realm string
+---@field class string Locale-independent class name, e.g. `MAGE`.
+---@field runs DelveRun[] From the oldest to the newest.
+
+---@class (exact) DelveRunsSave
+---@field version number Layout of the data. Increase it when the layout changes.
+---@field characters table<string, DelveRunsCharacter> Keyed by the GUID of the character.
+
 --- Account Save Data scheme
 ---@class (exact) DelveCompanionAccountData
 ---@field logsEnabled boolean Whether logs are enabled.
@@ -39,6 +89,7 @@ end
 ---@field dundunLesserRewardOption number The lesser option to select interacting with Dundun. 0 means no option is selected automatically.
 ---@field labyrinthAutoEnterChambers boolean Whether to enter a chamber in a Labyrinth automatically once the prompt popup is shown.
 ---@field uiSkinEnabled boolean Whether addon frames match a supported UI suite (ElvUI, EllesmereUI). Applied on reload.
+---@field delveRuns DelveRunsSave Completed Delves of all characters. Use only through [RunHistory](lua://WeeklyStatsRunHistory).
 Config.DEFAULT_ACCOUNT_DATA = {
     logsEnabled = false,
     delvesListInfoWidgetsEnabled = true,
@@ -57,7 +108,11 @@ Config.DEFAULT_ACCOUNT_DATA = {
     dundunAutoSelectAbundant = false,
     dundunLesserRewardOption = 0,
     labyrinthAutoEnterChambers = false,
-    uiSkinEnabled = false
+    uiSkinEnabled = false,
+    delveRuns = {
+        version = 1,
+        characters = {}
+    }
 }
 
 --- Saved weekly progress of [Gilded Stash](https://www.wowhead.com/spell=1216211/gilded-stash). Empty until retrieved.
@@ -72,12 +127,14 @@ Config.DEFAULT_ACCOUNT_DATA = {
 ---@field keysCapTooltipEnabled boolean Whether to display extra info in tooltips. Bad naming, affects all tooltips, not only Restored Coffer Key.
 ---@field ldbIconData {hide : boolean} Used by LDBIcon to keep parameters of the minimap icon.
 ---@field gildedStash GildedStashSave Weekly progress of Gilded Stash.
+---@field activeDelveRun ActiveDelveRun The Delve in progress. Empty if there is none.
 Config.DEFAULT_CHARACTER_DATA = {
     keysCapTooltipEnabled = true,
     ldbIconData = {
         hide = true
     },
-    gildedStash = {}
+    gildedStash = {},
+    activeDelveRun = {}
 }
 --#endregion
 

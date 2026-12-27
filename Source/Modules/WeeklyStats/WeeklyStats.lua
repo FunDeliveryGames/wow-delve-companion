@@ -1,99 +1,390 @@
-local addonName, AddonTbl = ...
+local _, AddonTbl = ...
 
 ---@type DelveCompanion
 local DelveCompanion = AddonTbl.DelveCompanion
 
 ---@type Logger
 local Logger = DelveCompanion.Logger
+---@type Timing
+local Timing = AddonTbl.Timing
 
 --#region Constants
 
----@type string Scenario name for Delves from [Wago](https://wago.tools/db2/Scenario?page=1).
-local SCENARIO_DELVE_NAME = "Delves"
--- local SCENARIO_ID_DELVE = 3022
+---@type string
+local ACTIVE_RUN_SAVE_KEY = "activeDelveRun"
 
----@type number WidgetID with a Delve progress from [Wago](https://wago.tools/db2/UiWidget?page=1).
-local WIDGET_ID_DELVE_SCENARIO = 6183
+---@type number Delay after a loading screen (or after leaving a Delve) before checking where the player is. Scenario data can arrive late.
+local LOCATION_CHECK_DELAY_SEC = 3
+---@type number Delay before the second check.
+local LOCATION_RECHECK_DELAY_SEC = 7
+---@type number A run is discarded after this many checks in a row outside of a Delve.
+local OUTSIDE_CHECKS_TO_DISCARD = 2
 
+---@type number Delay after the last event before the data of the run is updated.
+local REFRESH_DELAY_SEC = 2
+
+---@type string[] Events after which the number of players, the tier or the stage may be different.
+local REFRESH_EVENTS = {
+    "WALK_IN_DATA_UPDATE", -- A player has entered a Delve, or the Delve has been closed.
+    "INSTANCE_GROUP_SIZE_CHANGED",
+    "GROUP_ROSTER_UPDATE",
+    "SCENARIO_UPDATE"
+}
 --#endregion
 
---- Class to save information about Delves completed during the week.
+--- Records completed Delves.
+--- The run in progress is kept in the character save, so it survives reloads and short logouts. It's discarded if the player leaves the Delve.
+--- Completed runs are moved to [History](lua://WeeklyStatsRunHistory).
 ---@class (exact) WeeklyStats
+---@field Snapshot WeeklyStatsRunSnapshot
+---@field History WeeklyStatsRunHistory
+---@field checkTimer TimingTimer
+---@field recheckTimer TimingTimer
+---@field refreshTimer TimingTimer
+---@field outsideChecks number Checks in a row that haven't found the player in a known Delve.
+---@field runningSince number? Server time since which the time is counted. `nil` while the run is paused, or if there is none.
+---@field enteredWorldAt number? Server time of the last loading screen.
+---@field isLoginCheck boolean Whether the location hasn't been checked since the login or reload.
+---@field isReloading boolean Whether the last loading screen was a UI reload.
 local WeeklyStats = {}
 DelveCompanion.WeeklyStats = WeeklyStats
 
-local function OnScenarioCompleted(ownerID, ...)
-    Logger:Log("Scenario has been completed")
+--#region Active run
 
-    local info = C_ScenarioInfo.GetScenarioInfo()
-    if info == nil then
-        Logger:Log("Scenario info is nil")
-        return
-    end
+---@param self WeeklyStats
+---@return ActiveDelveRun? # `nil` if there is no run in progress.
+function WeeklyStats:GetActiveRun()
+    local run = DelveCompanion.AddonSettings:Get(ACTIVE_RUN_SAVE_KEY)
+    return run.mapID and run or nil
+end
 
-    Logger:LogTable(info)
+---@param run ActiveDelveRun
+local function SaveActiveRun(run)
+    DelveCompanion.AddonSettings:Set(ACTIVE_RUN_SAVE_KEY, run)
+end
 
-    if info.name ~= SCENARIO_DELVE_NAME then
-        Logger:Log("Not a Delve?")
-        return
-    end
+---@param self WeeklyStats
+function WeeklyStats:ClearActiveRun()
+    self.runningSince = nil
+    SaveActiveRun({})
+end
 
-    local widgetInfo = C_UIWidgetManager.GetScenarioHeaderDelvesWidgetVisualizationInfo(WIDGET_ID_DELVE_SCENARIO)
-    if widgetInfo then
-        Logger:Log("Completed: %s - Tier %s",
-            C_Map.GetMapInfo(C_Map.GetBestMapForUnit("player")).name,
-            widgetInfo.tierText)
+---@param self WeeklyStats
+---@param reason string
+function WeeklyStats:Discard(reason)
+    if self:GetActiveRun() then
+        Logger:Log("[WeeklyStats] Run discarded: %s", reason)
+        self:ClearActiveRun()
     end
 end
 
-local function OnZoneChanged(ownerID, ...)
-    local mapID = C_Map.GetBestMapForUnit("player")
+--- Seconds spent inside until `time`.
+---@param self WeeklyStats
+---@param run ActiveDelveRun
+---@param time number
+---@return number
+function WeeklyStats:GetDuration(run, time)
+    local current = self.runningSince and math.max(0, time - self.runningSince) or 0
+    return run.duration + current
+end
 
-    if mapID == nil then
+---@param self WeeklyStats
+---@param record DelveRecord
+function WeeklyStats:Start(record)
+    local stage = self.Snapshot:GetStage()
+    local startedAt = DelveCompanion.ProgressTracker.startedAt or GetServerTime()
+
+    Logger:Log("[WeeklyStats] Run started: %s", record.delveName)
+    self.runningSince = startedAt
+    SaveActiveRun({
+        mapID = record.id,
+        -- These two change daily, so they are read at the start.
+        story = record.storyVariant,
+        bountiful = record.isBountiful or nil,
+        startedAt = startedAt,
+        joinedLate = (self.isLoginCheck or (stage or 1) > 1) or nil,
+        deaths = 0,
+        players = 1,
+        duration = 0,
+        stage = stage,
+        serverID = self.Snapshot:GetServerID()
+    })
+    self:Refresh()
+end
+
+--- Stop counting the time. The run can be resumed.
+---@param self WeeklyStats
+function WeeklyStats:Pause()
+    local run = self:GetActiveRun()
+    if not (run and self.runningSince) then
         return
     end
 
-    local isInDelve = DelveCompanion.DelvesData:Get(mapID) ~= nil
+    local now = GetServerTime()
+    run.duration = self:GetDuration(run, now)
+    run.pausedAt = now
+    self.runningSince = nil
+    SaveActiveRun(run)
+end
 
-    if isInDelve then
-        Logger:Log("Entered delve: %s", C_Map.GetMapInfo(mapID).name)
-        EventRegistry:RegisterFrameEventAndCallback("SCENARIO_COMPLETED", OnScenarioCompleted, WeeklyStats)
+---@param self WeeklyStats
+---@param run ActiveDelveRun
+function WeeklyStats:Resume(run)
+    if self.runningSince then
+        return
+    end
+
+    Logger:Log("[WeeklyStats] Run resumed")
+    -- The character stays in the Delve during a reload, but not while logged out.
+    self.runningSince = self.isReloading and run.pausedAt
+        or self.isLoginCheck and self.enteredWorldAt
+        or GetServerTime()
+    run.isDead = run.isDead and UnitIsDeadOrGhost("player") or nil
+    SaveActiveRun(run)
+end
+
+--- Whether the paused run is the one the player is in now, not an earlier visit to the same Delve.
+---@param self WeeklyStats
+---@param run ActiveDelveRun
+---@return boolean
+function WeeklyStats:IsSameInstance(run)
+    local serverID = self.Snapshot:GetServerID()
+    if run.serverID and serverID and run.serverID ~= serverID then
+        return false
+    end
+
+    local stage = self.Snapshot:GetStage()
+    return not (run.stage and stage and stage < run.stage)
+end
+
+--- Update the data that can change during the run.
+---@param self WeeklyStats
+function WeeklyStats:Refresh()
+    local run = self:GetActiveRun()
+    local record = run and DelveCompanion.DelvesData:Get(run.mapID)
+    if not (run and record and self.runningSince) then
+        return
+    end
+
+    -- The tier is unavailable at times. The known one is kept.
+    if not run.tier then
+        local tier, tierText = self.Snapshot:GetTier()
+        run.tier = tier
+        run.tierText = not tier and (tierText or run.tierText) or nil
+    end
+    run.players = math.max(run.players, self.Snapshot:GetPlayers(record))
+    run.stage = self.Snapshot:GetStage() or run.stage
+    run.serverID = run.serverID or self.Snapshot:GetServerID()
+    SaveActiveRun(run)
+end
+
+--- Start or resume the run. Call only while a Delve is in progress.
+---@param self WeeklyStats
+---@return boolean success `false` if the Delve can't be identified (yet).
+function WeeklyStats:Track()
+    local record = self.Snapshot:GetDelve()
+    if not record then
+        return false
+    end
+
+    local run = self:GetActiveRun()
+    if run and (run.mapID ~= record.id or (not self.runningSince and not self:IsSameInstance(run))) then
+        self:Discard("another Delve is in progress")
+        run = nil
+    end
+
+    local tracker = DelveCompanion.ProgressTracker
+    if run then
+        self:Resume(run)
+    elseif not tracker:IsCompleted() then
+        -- A completed Delve without a run is already saved, or has been completed without this player.
+        self:Start(record)
+    end
+
+    if tracker:IsCompleted() then
+        self:Complete(tracker.completedAt or GetServerTime())
+    end
+
+    return true
+end
+
+--- Move the active run to the history. Does nothing if there is none.
+---@param self WeeklyStats
+---@param finishedAt number Server time.
+function WeeklyStats:Complete(finishedAt)
+    self:Refresh()
+
+    local run = self:GetActiveRun()
+    if not run then
+        return
+    end
+
+    local record = DelveCompanion.DelvesData:Get(run.mapID)
+    local playersAtEnd = record and self.Snapshot:GetPlayers(record) or 1
+    local spec, role = self.Snapshot:GetSpec()
+    local companion, companionRole, combatCurio, utilityCurio = self.Snapshot:GetCompanion()
+
+    ---@type DelveRun
+    local completedRun = {
+        mapID = run.mapID,
+        tier = run.tier,
+        tierText = run.tierText,
+        story = run.story,
+        bountiful = run.bountiful,
+        startedAt = run.startedAt,
+        finishedAt = finishedAt,
+        duration = self:GetDuration(run, finishedAt),
+        joinedLate = run.joinedLate,
+        week = self.History:GetCurrentWeek(),
+        deaths = run.deaths,
+        players = math.max(run.players, playersAtEnd),
+        playersAtEnd = playersAtEnd,
+        spec = spec,
+        role = role,
+        companion = companion,
+        companionRole = companionRole,
+        combatCurio = combatCurio,
+        utilityCurio = utilityCurio
+    }
+
+    local character = self.History:Add(completedRun)
+    self:ClearActiveRun()
+
+    if character then
+        Logger:Log("[WeeklyStats] Run saved: %d s", completedRun.duration)
+        EventRegistry:TriggerEvent(DelveCompanion.Definitions.Events.WEEKLY_STATS.RUN_ADDED, completedRun, character)
+    end
+end
+--#endregion
+
+--#region Events
+
+---@param self WeeklyStats
+---@param completedAt number Server time.
+function WeeklyStats:OnDelveCompleted(completedAt)
+    if self.runningSince then
+        self:Complete(completedAt)
     else
-        EventRegistry:UnregisterFrameEventAndCallback("SCENARIO_COMPLETED", WeeklyStats)
+        -- Right after a login the saved run may belong to another Delve. This checks it and completes it if it's the same.
+        self:Track()
+    end
+end
+
+--- Resume, start or discard the run depending on where the player is.
+---@param self WeeklyStats
+function WeeklyStats:CheckLocation()
+    local tracker = DelveCompanion.ProgressTracker
+    tracker:UpdateDelveStatus()
+
+    local isInDelve = tracker.isDelveInProgress
+    if isInDelve and self:Track() then
+        self.outsideChecks = 0
+    else
+        self.outsideChecks = self.outsideChecks + 1
+        if self.outsideChecks < OUTSIDE_CHECKS_TO_DISCARD then
+            self.recheckTimer:Start()
+            return
+        end
+
+        -- A run that is being timed is kept if the player is in a Delve, but the current map is unknown (e.g. a new floor).
+        if not (isInDelve and self.runningSince) then
+            self:Discard("the player is not in the Delve")
+        end
     end
 
-    -- Unsafe way...
-    -- local delveDiff = 208
-
-    -- Logger:Log("ZoneChanged...")
-    -- C_Timer.After(1, function(cb)
-    --     local diffId = select(3, GetInstanceInfo())
-    --     Logger:Log("Diff ID: %d", diffId)
-
-    --     if diffId == delveDiff then
-    --         Logger:Log("Entered a delve: %s", C_Map.GetMapInfo(C_Map.GetBestMapForUnit("player")).name)
-    --     end
-
-    --     EventRegistry:RegisterCallback("SCENARIO_CRITERIA_UPDATE", OnCriteriaUpdate)
-    -- end)
+    self.isLoginCheck = false
+    self.isReloading = false
 end
 
+---@param self WeeklyStats
+---@param isInitialLogin boolean
+---@param isReloadingUi boolean
+function WeeklyStats:OnEnteringWorld(isInitialLogin, isReloadingUi)
+    self.enteredWorldAt = GetServerTime()
+    self.isLoginCheck = isInitialLogin or isReloadingUi
+    self.isReloading = isReloadingUi
+
+    self.outsideChecks = 0
+    self.recheckTimer:Cancel()
+    self.checkTimer:Start()
+end
+
+---@param self WeeklyStats
+function WeeklyStats:OnDelveExited()
+    self:Pause()
+
+    -- Scenario data can be missing for a moment while still inside, so it's checked once more.
+    self.outsideChecks = OUTSIDE_CHECKS_TO_DISCARD - 1
+    self.recheckTimer:Cancel()
+    self.checkTimer:Start()
+end
+
+---@param self WeeklyStats
+function WeeklyStats:OnLogout()
+    local completedAt = DelveCompanion.ProgressTracker.completedAt
+    if completedAt and self.runningSince then
+        -- Logged out before the completion was announced.
+        self:Complete(completedAt)
+    else
+        self:Pause()
+    end
+end
+
+---@param self WeeklyStats
+function WeeklyStats:OnPlayerDead()
+    local run = self:GetActiveRun()
+    if not run or run.isDead or UnitIsFeignDeath("player") then
+        return
+    end
+
+    run.deaths = run.deaths + 1
+    run.isDead = true
+    SaveActiveRun(run)
+end
+
+---@param self WeeklyStats
+function WeeklyStats:OnPlayerAlive()
+    local run = self:GetActiveRun()
+    -- Also called when the spirit is released.
+    if run and run.isDead and not UnitIsDeadOrGhost("player") then
+        run.isDead = nil
+        SaveActiveRun(run)
+    end
+end
+
+--- Requires `ProgressTracker` and `DelvesData` to be initialized.
+---@param self WeeklyStats
 function WeeklyStats:Init()
-    Logger:Log("WeeklyStats Init...")
+    self.outsideChecks = 0
+    self.isLoginCheck = true
+    self.isReloading = false
 
-    EventRegistry:RegisterFrameEventAndCallback("SCENARIO_COMPLETED", OnScenarioCompleted)
+    local function CheckLocation()
+        self:CheckLocation()
+    end
+    self.checkTimer = Timing.NewTimer(LOCATION_CHECK_DELAY_SEC, CheckLocation)
+    self.recheckTimer = Timing.NewTimer(LOCATION_RECHECK_DELAY_SEC, CheckLocation)
+    self.refreshTimer = Timing.NewTimer(REFRESH_DELAY_SEC, function()
+        self:Refresh()
+    end)
+
+    local events = DelveCompanion.Definitions.Events.PROGRESS_TRACKER
+    EventRegistry:RegisterCallback(events.DELVE_IN_PROGRESS, self.Track, self)
+    EventRegistry:RegisterCallback(events.DELVE_COMPLETED, self.OnDelveCompleted, self)
+    EventRegistry:RegisterCallback(events.DELVE_EXITED, self.OnDelveExited, self)
+
+    EventRegistry:RegisterFrameEventAndCallback("PLAYER_ENTERING_WORLD", self.OnEnteringWorld, self)
+    EventRegistry:RegisterFrameEventAndCallback("PLAYER_LOGOUT", self.OnLogout, self)
+    EventRegistry:RegisterFrameEventAndCallback("PLAYER_DEAD", self.OnPlayerDead, self)
+    EventRegistry:RegisterFrameEventAndCallback("PLAYER_ALIVE", self.OnPlayerAlive, self)
+    EventRegistry:RegisterFrameEventAndCallback("PLAYER_UNGHOST", self.OnPlayerAlive, self)
+
+    for _, event in ipairs(REFRESH_EVENTS) do
+        EventRegistry:RegisterFrameEventAndCallback(event, function()
+            if self.runningSince then
+                self.refreshTimer:Start()
+            end
+        end, self)
+    end
 end
-
--- Enable tracker entering a Delve
--- ZONE_CHANGED_NEW_AREA + GetInstanceInfo?
--- Check mapID to understand it's Delve? Or from Gossip?
-
--- Check story change or similar events
--- SCENARIO_CRITERIA_UPDATE
--- 2387: Scenario ID for Treasure Room, presumably the same for all Delves
-
--- When "finish" occurs - save Delve data
--- Wait for SCENARIO_COMPLETED
-
--- Reset stats on weekly basis
--- ??
+--#endregion

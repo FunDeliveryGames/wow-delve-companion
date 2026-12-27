@@ -119,3 +119,60 @@ Case("passes the whole event payload", function()
     h:Advance(1)
     T.ListEquals(payload, { "SCENARIO_UPDATE", "a", "b", "c" })
 end)
+
+Case("any scenario event completes the Delve, once and with the time of the event", function()
+    for _, event in ipairs({ "SCENARIO_CRITERIA_UPDATE", "SCENARIO_UPDATE", "SCENARIO_COMPLETED" }) do
+        local h, tracker = Start()
+        local events = h.addonTable.DelveCompanion.Definitions.Events.PROGRESS_TRACKER
+        local startedAt, completedAt
+        h.env.EventRegistry:RegisterCallback(events.DELVE_IN_PROGRESS, function(time) startedAt = time end, nil)
+        h.env.EventRegistry:RegisterCallback(events.DELVE_COMPLETED, function(time) completedAt = time end, nil)
+
+        local base = h:ServerTime()
+        h.scenarioType = DELVE
+        h:FireEvent("SCENARIO_UPDATE", true)
+        h:Advance(10)
+        h.delveComplete = true
+        h:FireEvent(event)
+        h:Advance(5)
+        h:FireEvent("SCENARIO_UPDATE")
+        h:FireEvent("SCENARIO_CRITERIA_UPDATE", 1)
+        h:Advance(5)
+
+        T.ListEquals(h.fired, { "DELVE_IN_PROGRESS", "DELVE_COMPLETED" }, event)
+        T.Equals(startedAt, base, event)
+        T.Equals(completedAt, base + 10, event)
+        T.True(tracker:IsCompleted())
+    end
+end)
+
+Case("completion right before leaving is announced before the exit", function()
+    local h, tracker = Start(DELVE)
+    h.delveComplete = true
+    h:FireEvent("SCENARIO_CRITERIA_UPDATE", 1)
+    h.scenarioType, h.delveComplete = nil, false
+    h:FireEvent("ZONE_CHANGED_NEW_AREA")
+    h:Advance(0.5)
+    h:FireEvent("SCENARIO_CRITERIA_UPDATE", 1) -- Postpones the event above, so the exit is processed first.
+    h:Advance(5)
+    T.ListEquals(h.fired, { "DELVE_COMPLETED", "DELVE_EXITED" })
+    T.Nil(tracker.completedAt)
+    T.Nil(tracker.startedAt)
+end)
+
+Case("the next Delve is announced again", function()
+    local h = Start()
+    for _ = 1, 2 do
+        h.scenarioType, h.delveComplete = DELVE, false
+        h:FireEvent("SCENARIO_UPDATE", true)
+        h:Advance(5)
+        h.delveComplete = true
+        h:FireEvent("SCENARIO_CRITERIA_UPDATE", 1)
+        h:Advance(5)
+        h.scenarioType, h.delveComplete = nil, false
+        h:FireEvent("ZONE_CHANGED_NEW_AREA")
+        h:Advance(5)
+    end
+    local once = { "DELVE_IN_PROGRESS", "DELVE_COMPLETED", "DELVE_EXITED" }
+    T.ListEquals(h.fired, { once[1], once[2], once[3], once[1], once[2], once[3] })
+end)

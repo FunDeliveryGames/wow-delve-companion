@@ -103,14 +103,18 @@ Definitions.Events = {
     WAYPOINT_CHANGED = "DelveCompanion.WaypointChanged", -- A waypoint may have been set or removed.
     DELVE_INSTANCE_BUTTON_CLICK = "DelveCompanion.RequestDelveInfoFrame",
     PROGRESS_TRACKER = {
-        DELVE_IN_PROGRESS = "DelveCompanion.DelveInProgress",             -- Delve has started.
+        DELVE_IN_PROGRESS = "DelveCompanion.DelveInProgress",             -- Delve has started. Payload: server time.
         DELVE_RESPAWN_ACTIVATED = "DelveCompanion.DelveRespawnActivated", -- Respawn has been activated in the Delve.
-        DELVE_COMPLETED = "DelveCompanion.DelveCompleted",                -- Delve has been completed.
+        DELVE_COMPLETED = "DelveCompanion.DelveCompleted",                -- Delve has been completed. Payload: server time.
         DELVE_EXITED = "DelveCompanion.DelveExited",                      -- Delve has been left.
     },
     DELVES_DATA = {
         -- Any DelveRecord field has changed. Payload: DelvesDataChanges.
         UPDATED = "DelveCompanion.DelvesData.Updated",
+    },
+    WEEKLY_STATS = {
+        -- A completed Delve has been saved. Payload: DelveRun, character key.
+        RUN_ADDED = "DelveCompanion.WeeklyStats.RunAdded",
     }
 }
 

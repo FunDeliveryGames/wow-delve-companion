@@ -430,7 +430,7 @@ Case("Delve Companion's pages build with every setting", function()
             keys = keys + 1
         end
     end
-    local withoutRow = 3 -- inDelveWidgetPoint, ldbIconData, gildedStash
+    local withoutRow = 5 -- inDelveWidgetPoint, ldbIconData, gildedStash, delveRuns, activeDelveRun
     T.Equals(#ui.rows, 3 + keys - withoutRow)
 end)
 
@@ -457,6 +457,8 @@ Case("saves are accessed only through AddonSettings, with constant keys", functi
         "Source/Modules/EJExtension/DelvesList/DelvesListFrame.lua",
         "Source/Modules/EJExtension/DelvesList/ListElements/DelveListElement.lua",
         "Source/Modules/TooltipExtension/TooltipExtension.lua",
+        "Source/Modules/WeeklyStats/WeeklyStats.lua", "Source/Modules/WeeklyStats/RunHistory.lua",
+        "Source/Modules/WeeklyStats/RunSnapshot.lua",
         "Source/Utility/MinimapIcon.lua", "Source/Utility/WaypointTracker.lua"
     }) do
         local handle = assert(io.open(Harness.root .. "/" .. file, "r"))
