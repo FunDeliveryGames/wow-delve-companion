@@ -105,7 +105,7 @@ function WeeklyStats:Start(record)
     SaveActiveRun({
         mapID = record.id,
         -- These two change daily, so they are read at the start.
-        story = record.storyVariant,
+        story = self.Snapshot:GetStory(record),
         bountiful = record.isBountiful or nil,
         startedAt = startedAt,
         joinedLate = (self.isLoginCheck or (stage or 1) > 1) or nil,

@@ -21,7 +21,7 @@ end
 
 --- Progress in the Labyrinth.
 ---@class (exact) DelveRunLabyrinth
----@field chambers number Cleared chambers. The final boss is not one of them.
+---@field chambers number Cleared chambers. The final boss is not one of them. Their number depends on the chosen path: the boss can be reached after 4 or 9.
 ---@field isBossKilled boolean? Whether the final boss is killed. `true` or `nil`. The boss is available only on Tier 8 and higher.
 
 --- A completed Delve. Optional fields are `nil` when the game doesn't provide the data.
@@ -30,7 +30,7 @@ end
 ---@field mapID number ID of the [DelveRecord](lua://DelveRecord).
 ---@field tier number?
 ---@field tierText string? Displayed tier, only if it's not a number (e.g. `??` in Nemesis Delves).
----@field story string? Label of the Story Variant, in the language of the client.
+---@field story string? Name of the Story Variant, in the language of the client.
 ---@field bountiful boolean? `true` or `nil`.
 ---@field startedAt number Server time.
 ---@field finishedAt number Server time at which the Treasure Room was opened.

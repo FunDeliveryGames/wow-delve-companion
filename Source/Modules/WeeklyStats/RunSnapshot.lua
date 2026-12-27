@@ -54,6 +54,22 @@ function RunSnapshot:GetDelve()
         or DelvesData:FindByEntranceName((GetInstanceInfo()))
 end
 
+--- Name of the active Story Variant. The game returns it in a line like `Story Variant: |cnWHITE_FONT_COLOR:Invasive Glow`.
+--- Only the name is colored, so it's found without knowing the localized prefix.
+---@param self WeeklyStatsRunSnapshot
+---@param record DelveRecord
+---@return string? story The whole line if nothing in it is colored.
+function RunSnapshot:GetStory(record)
+    local line = record.storyVariant
+    if not line then
+        return nil
+    end
+
+    local name = line:match("|cn[^:]*:(.*)") or line:match("|c%x%x%x%x%x%x%x%x(.*)")
+    name = name and strtrim((name:gsub("|r.*", "")))
+    return name and name ~= "" and name or line
+end
+
 ---@param self WeeklyStatsRunSnapshot
 ---@return number? stage `nil` between the scenarios of a Labyrinth, when the game returns 0.
 ---@return number? scenarioID Stages can be compared only within the same scenario. Each Labyrinth chamber is a separate one.

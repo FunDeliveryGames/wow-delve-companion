@@ -731,6 +731,30 @@ Case("the story and Bountiful state are taken at the start", function()
     T.True(h:Runs()[1].bountiful)
 end)
 
+Case("only the name of the story is saved", function()
+    local REGULAR_POI = 7863
+    local LINE = "Story Variant: |cnWHITE_FONT_COLOR:Invasive Glow"
+    local h = Start()
+    h.world.activeDelvePois[ZONE] = { REGULAR_POI }
+    h:SetVariant(REGULAR_POI, LINE)
+    h:FireEvent("AREA_POIS_UPDATED")
+    h:Advance(5)
+    h:Enter()
+    h:Finish()
+    h:Advance(5)
+    T.Equals(h:Runs()[1].story, "Invasive Glow")
+    T.Equals(h.addonTable.DelveCompanion.DelvesData:Get(DELVE).storyVariant, LINE, "tooltips need the whole line")
+
+    local function GetStory(line)
+        return h.stats.Snapshot:GetStory({ storyVariant = line })
+    end
+    T.Equals(GetStory("Variante : |cnWHITE_FONT_COLOR:Part 2: The Return|r"), "Part 2: The Return")
+    T.Equals(GetStory("Story Variant: |cffffffffInvasive Glow|r"), "Invasive Glow")
+    T.Equals(GetStory("Story Variant: Invasive Glow"), "Story Variant: Invasive Glow", "no color")
+    T.Equals(GetStory("Invasive Glow|cnWHITE_FONT_COLOR:|r"), "Invasive Glow|cnWHITE_FONT_COLOR:|r", "empty name")
+    T.Nil(GetStory(nil))
+end)
+
 Case("the debug command prints runs in any state", function()
     local h, game = Start()
     local env = h.env
