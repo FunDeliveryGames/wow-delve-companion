@@ -18,7 +18,7 @@ Path to WoW AddOns folder: _ptr_.
 Path to WoW AddOns folder: _xptr_.
 
 .EXAMPLE
-.\pack_addon_mainline.ps1
+.\update_addon.ps1
 -yamlPath ".\\.pkgmeta"
 -addonsFolderRetail "C:\\Program Files\\World of Warcraft\\_retail_\\Interface\\AddOns"
 -addonsFolderPtr "C:\\Program Files\\World of Warcraft\\_ptr_\\Interface\\AddOns"
@@ -55,30 +55,52 @@ if ([string]::IsNullOrEmpty($addonsFolderBeta)) {
 }
 
 # ======= READ & PARSE YAML =======
-# Use YAML file to make a list of ignored folders and files
 $yamlContent = Get-Content $yamlPath
+$sourceDir = Get-Location
 
 $packageAs = ""
-$ignoreDirs = @()
-$ignoreFiles = @()
+# The packager always skips everything that starts with a dot. Do the same here.
+$ignoreDirs = @(".*")
+$ignoreFiles = @(".*")
+$inIgnore = $false
 
 foreach ($line in $yamlContent) {
     $trimmed = $line.Trim()
-    if ($trimmed -like "package-as:*") {
-        $packageAs = $trimmed.Substring($trimmed.IndexOf(":") + 1).Trim()
-    }
-    elseif ($trimmed -like "-*") {
-        $item = $trimmed.TrimStart("-").Trim()
 
-        if ($item.EndsWith(" #folder")) {
-            $item = $item.Split('#')[0].Trim()
-            $ignoreDirs += $item
-            # Write-Output "Ignore folder: " $item
-        }
-        else {
-            $ignoreFiles += $item
-            # Write-Output "Ignore file: " $item
-        }
+    if ($trimmed -like 'package-as:*') {
+        $packageAs = ($trimmed -split ':', 2)[1].Trim()
+        continue
+    }
+
+    if ($trimmed -eq 'ignore:') {
+        $inIgnore = $true
+        continue
+    }
+
+    # Any other top-level key ends the ignore list.
+    if ($line -match '^[^\s#-]') {
+        $inIgnore = $false
+    }
+
+    if (-not $inIgnore -or -not $trimmed.StartsWith('-')) {
+        continue
+    }
+
+    # Paths are relative to the root, same as in the packager. Full paths make robocopy skip only the exact file or folder.
+    $item = $trimmed.TrimStart('-').Trim()
+    $itemPath = Join-Path $sourceDir.Path ($item -replace '/', '\')
+
+    if ($item.Contains('*')) {
+        # Robocopy doesn't support wildcards in paths. "*" matches subfolders too, same as in the packager.
+        $ignoreFiles += Get-ChildItem -Path $sourceDir.Path -Recurse -File |
+            Where-Object { $_.FullName -like $itemPath } |
+            ForEach-Object { $_.FullName }
+    }
+    elseif (Test-Path $itemPath -PathType Container) {
+        $ignoreDirs += $itemPath
+    }
+    else {
+        $ignoreFiles += $itemPath
     }
 }
 
@@ -92,7 +114,6 @@ $yamlFileName = Split-Path $yamlPath -Leaf
 $ignoreFiles += $yamlFileName
 
 # ======= DETERMINE DIRECTORIES =======
-$sourceDir = Get-Location
 $targetDirs = @()
 $targetDirs += Join-Path $addonsFolderRetail $packageAs
 $targetDirs += Join-Path $addonsFolderPtr $packageAs
@@ -115,19 +136,22 @@ foreach ($targetPath in $targetDirs) {
     #   /XF -> Exclude files (separated by space)
     $sourcePath = $sourceDir.Path
 
-    $xdParams = ""
+    $robocopyArgs = @(
+        "`"$sourcePath`""
+        "`"$targetPath`""
+        "/E"
+    )
+
     if ($ignoreDirs.Count -gt 0) {
-        $quotedDirs = $ignoreDirs | ForEach-Object {
-            if ($_ -match '\s') { '"{0}"' -f $_ } else { $_ }
-        }
-        $xdParams = "/XD " + ($quotedDirs -join " ")
+        $robocopyArgs += "/XD"
+        $robocopyArgs += ($ignoreDirs | ForEach-Object { "`"$_`"" })
     }
 
-    $xfParams = ""
     if ($ignoreFiles.Count -gt 0) {
-        $xfParams = "/XF " + ($ignoreFiles -join " ")
+        $robocopyArgs += "/XF"
+        $robocopyArgs += ($ignoreFiles | ForEach-Object { "`"$_`"" })
     }
 
-    $robocopyCmd = "robocopy `"$sourcePath`" `"$targetPath`" /E $xdParams $xfParams"
-    Invoke-Expression $robocopyCmd
+    $robocopyCmd = "robocopy " + ($robocopyArgs -join ' ')
+    cmd /c $robocopyCmd
 }

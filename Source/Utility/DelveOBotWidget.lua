@@ -6,7 +6,7 @@ local DelveCompanion = AddonTbl.DelveCompanion
 ---@type Logger
 local Logger = DelveCompanion.Logger
 
----@class DelveOBotWidget : DelveOBotWidgetXml
+---@class (exact) DelveOBotWidget : DelveOBotWidgetXml
 DelveCompanion_DelveOBotWidgetMixin = {}
 
 local widgetEvents = {
@@ -37,27 +37,25 @@ function DelveCompanion_DelveOBotWidgetMixin:OnEvent(event, ...)
 end
 
 function DelveCompanion_DelveOBotWidgetMixin:OnLoad()
-    -- Logger.Log("DelveOBotWidget OnLoad start")
+    -- Logger:Log("[DelveOBotWidget] OnLoad start")
 
     DelveCompanion_CustomActionWidgetMixin.OnLoad(self)
 
     self:SetFrameInfo(DelveCompanion.Definitions.CodeType.Toy, DelveCompanion.Config.DELVE_O_BOT_ITEM_CODE)
     local macroText = string.format("/use item:%s", self.frameCode)
     self:SetInsecureAction({ type1 = "macro", macrotext = macroText })
-
-    -- self.SlotFrame:SetSize(self:GetSize())
 end
 
 function DelveCompanion_DelveOBotWidgetMixin:OnShow()
-    -- Logger.Log("DelveOBotWidget OnShow start")
+    -- Logger:Log("[DelveOBotWidget] OnShow start")
 
     DelveCompanion_CustomActionWidgetMixin.OnShow(self)
-    self.BlockedOverlay:SetShown(IsIndoors())
+    self.InteractionBlockedOverlay:SetShown(IsIndoors())
     self:UpdateState()
 end
 
 function DelveCompanion_DelveOBotWidgetMixin:OnHide()
-    -- Logger.Log("DelveOBotWidget OnShow start")
+    -- Logger:Log("[DelveOBotWidget] OnShow start")
 
     FrameUtil.UnregisterFrameForEvents(self, widgetEvents)
     DelveCompanion_CustomActionWidgetMixin.OnHide(self)

@@ -2,48 +2,84 @@ local addonName, AddonTbl = ...
 
 ---@type DelveCompanion
 local DelveCompanion = AddonTbl.DelveCompanion
-
 ---@type Logger
 local Logger = DelveCompanion.Logger
 ---@type Config
 local Config = DelveCompanion.Config
+---@type DelveCompanionSettings
+local AddonSettings = DelveCompanion.AddonSettings
 
-local function OnPlayerLogin()
-    -- Logger.Log("OnPlayerLogin start...")
+--#region Constants
 
-    DelveCompanion.AddonSettings:Init()
+--- Account setting turning UISkin on/off. Read by UISkin once, on init.
+---@type string
+local UI_SKIN_SAVE_KEY = "uiSkinEnabled"
+--#endregion
 
-    DelveCompanion.Variables.maxLevelReached = UnitLevel("player") == DelveCompanion.Config.EXPANSION_MAX_LEVEL
-    if DelveCompanion.Variables.maxLevelReached then
-        DelveCompanion_TooltipExtension_Init()
-    end
-
-    -- Logger.Log("OnPlayerLogin finish")
+-- Check whether optional dependencies are loaded.
+local function CheckOptionalDependencies()
+    local waypoints = AddonTbl.WaypointTracker
+    DelveCompanion.Variables.tomTomAvailable = waypoints:IsAvailable(waypoints.Provider.TomTom)
+    DelveCompanion.Variables.mpeAvailable = waypoints:IsAvailable(waypoints.Provider.MapPinEnhanced)
+    DelveCompanion.Variables.elvUIAvailable = ElvUI ~= nil
+    DelveCompanion.Variables.ellesmereUIAvailable = EllesmereUI ~= nil
 end
 
 local function OnAddonLoaded()
-    -- Logger.Log("OnAddonLoaded start...")
+    -- Logger:Log("[DelveCompanion Bootstrap] OnAddonLoaded start...")
 
-    DelveCompanion.Variables.tomTomAvailable = TomTom ~= nil
-    DelveCompanion.Variables.mpeAvailable = MapPinEnhanced ~= nil
+    CheckOptionalDependencies() -- 1st
+    AddonSettings:InitSaves()   -- 2nd
 
-    DelveCompanion:InitAccountSave()
-    DelveCompanion:InitCharacterSave()
+    Logger:Init()
 
-    DelveCompanion:InitDelvesData()
+    -- Before any frame is created.
+    DelveCompanion.UISkin:Init({
+        defaultEnabled = AddonSettings:Get(UI_SKIN_SAVE_KEY),
+        log = function(message)
+            Logger:Log("%s", message)
+        end
+    })
 
-    DelveCompanion.WeeklyStats:Init()
+    DelveCompanion.WaypointTracker:Init()
+    DelveCompanion.InDelveWidget:PreloadFrame()
 
-    EventRegistry:RegisterFrameEventAndCallback("PLAYER_LOGIN", OnPlayerLogin)
-    -- Logger.Log("OnAddonLoaded finish")
+    -- Logger:Log("[DelveCompanion Bootstrap] OnAddonLoaded finish")
 end
 
--- EventRegistry:RegisterFrameEventAndCallback("GOSSIP_SHOW", function(payload, arg1, arg2)
---     if arg1 == "delves-difficulty-picker" then
---         -- local options = DelvesDifficultyPickerFrame:GetOptions()
---         Logger.Log("=================")
---         Logger.Log("Modifiers info:")
---         Logger.LogTable(DelvesDifficultyPickerFrame.DelveModifiersWidgetContainer.widgetFrames)
---     end
--- end)
-EventUtil.ContinueOnAddOnLoaded(addonName, OnAddonLoaded)
+local function OnPlayerLogin()
+    -- Logger:Log("[DelveCompanion Bootstrap] OnPlayerLogin start...")
+
+    AddonSettings:Init()
+    DelveCompanion.MinimapIcon:Init()
+
+    DelveCompanion.Variables.maxLevelReached =
+        UnitLevel("player") == GetMaxLevelForExpansionLevel(Config.DELVES_MIN_EXPANSION)
+
+    DelveCompanion.ProgressTracker:Init()
+    DelveCompanion.InDelveWidget:Init()
+    DelveCompanion.GossipExtension:Init()
+    DelveCompanion.PlayerChoiceExtension:Init()
+    DelveCompanion.WeeklyStats:Init()
+
+    DelveCompanion.DelvesData:Init()
+    DelveCompanion.TooltipExtension:Init()
+
+    EventUtil.ContinueOnAddOnLoaded(DelveCompanion.Definitions.DependencyAddonName.encounterJournal,
+        function()
+            DelveCompanion.EJExtension:Init()
+        end
+    )
+
+    -- Logger:Log("[DelveCompanion Bootstrap] OnPlayerLogin finish")
+end
+
+-- 1st
+EventUtil.ContinueOnAddOnLoaded(addonName, function()
+    OnAddonLoaded()
+end)
+
+-- 2nd
+EventRegistry:RegisterFrameEventAndCallback("PLAYER_LOGIN", function()
+    OnPlayerLogin()
+end)

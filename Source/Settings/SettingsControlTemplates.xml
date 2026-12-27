@@ -1,0 +1,16 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.blizzard.com/wow/ui/ https://raw.githubusercontent.com/Gethe/wow-ui-source/live/Interface/AddOns/Blizzard_SharedXML/UI.xsd">
+    <!--
+        Private copies of Blizzard's Settings row templates.
+        The Settings list pools its row frames by template, and a row set up by addon code leaves tainted values on
+        its frame (e.g. the dropdown's selection text). When a Blizzard row reuses that frame, it reads them and gets
+        its protected calls blocked: ADDON_ACTION_FORBIDDEN on IsUserOAuthed() in Options > Social > Discord.
+        Rows built from these templates get their own pools, so Blizzard rows never reuse the addon's frames.
+    -->
+    <Frame name="DelveCompanionSettingsListSectionHeaderTemplate" inherits="SettingsListSectionHeaderTemplate" virtual="true" />
+    <Frame name="DelveCompanionSettingsCheckboxControlTemplate" inherits="SettingsCheckboxControlTemplate" virtual="true" />
+    <Frame name="DelveCompanionSettingsCheckboxWithButtonControlTemplate" inherits="SettingsCheckboxWithButtonControlTemplate" virtual="true" />
+    <Frame name="DelveCompanionSettingsDropdownControlTemplate" inherits="SettingsDropdownControlTemplate" virtual="true" />
+    <Frame name="DelveCompanionSettingsSliderControlTemplate" inherits="SettingsSliderControlTemplate" virtual="true" />
+</Ui>

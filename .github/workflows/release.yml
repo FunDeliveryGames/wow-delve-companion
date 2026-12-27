@@ -1,0 +1,182 @@
+# Builds the addon and publishes it to CurseForge, WoWInterface, Wago and GitHub.
+# Release: push a version tag following the format: v{year}.{month}.{release_number_in_that_month} (e.g. v2026.12.1).
+#
+# Publishing is OFF until the repository variable PUBLISH_ENABLED is set to "true"
+# Each run shows the final release notes and the packaged files on its Summary page and attaches them, together with the zip, as the "preview" artifact.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v20[0-9][0-9].*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to test, e.g. 2026.12.2. Empty: the latest one in CHANGELOG.md.'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && vars.PUBLISH_ENABLED == 'true' }}
+      WEBSITE_NOTES: ReleaseNotes.md # Same file as "manual-changelog" in .pkgmeta.
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: true
+
+      - name: Determine version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            version="${INPUT_VERSION#v}"
+            if [[ -z "$version" ]]; then
+              version=$(awk -F'[][]' '/^## \[/ {print $2; exit}' CHANGELOG.md)
+            fi
+            tag="v$version"
+          fi
+
+          if [[ ! "$tag" =~ ^v20[0-9]{2}\.(0[1-9]|1[0-2])\.[1-9][0-9]*(-(alpha|beta)[0-9]*)?$ ]]; then
+            echo "::error::Wrong version format: '$tag'. Expected: v{year}.{month}.{number}, e.g. v2026.09.1"
+            exit 1
+          fi
+
+          # The packager takes the version from a tag. In a manual run the tag exists only on this machine and is never pushed.
+          if [[ "$GITHUB_EVENT_NAME" != "push" ]]; then
+            git -c user.name=test -c user.email=test@localhost tag -f -a "$tag" -m "$tag"
+          fi
+
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "PREVIEW_DIR=$RUNNER_TEMP/preview" >> "$GITHUB_ENV"
+
+      - name: Prepare release notes
+        run: |
+          version="${TAG#v}"
+          mkdir -p "$PREVIEW_DIR"
+
+          # GitHub: only the section of this version.
+          awk -v v="$version" 'index($0, "## [" v "]") == 1 {p=1; print; next} /^## \[/ {p=0} p' CHANGELOG.md > "$PREVIEW_DIR/GitHub.md"
+          if [[ ! -s "$PREVIEW_DIR/GitHub.md" ]]; then
+            echo "::error::CHANGELOG.md has no entry for $version"
+            exit 1
+          fi
+
+          # Websites: the whole file, including its header and footer.
+          if ! grep -qF "[$version]" "$WEBSITE_NOTES"; then
+            echo "::error::'$WEBSITE_NOTES' is not updated for $version"
+            exit 1
+          fi
+          cp "$WEBSITE_NOTES" "$PREVIEW_DIR/CurseForge and Wago.md"
+
+      # The packager silently skips a website when its token is missing.
+      - name: Check secrets
+        if: env.PUBLISH == 'true'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+        run: |
+          missing=0
+          for name in CF_API_TOKEN WOWI_API_TOKEN WAGO_API_TOKEN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Repository secret $name is not set"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      # Converts the notes to BBCode for WoWInterface. The packager installs it only when it uploads.
+      - name: Install pandoc
+        run: command -v pandoc || { sudo apt-get update -q && sudo apt-get install -yq pandoc; }
+
+      - name: Package (test run, no upload)
+        if: env.PUBLISH != 'true'
+        uses: BigWigsMods/packager@v2
+        with:
+          args: -d
+
+      - name: Package and publish
+        id: publish
+        if: env.PUBLISH == 'true'
+        uses: BigWigsMods/packager@v2
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          WOWI_API_TOKEN: ${{ secrets.WOWI_API_TOKEN }}
+          WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # The packager publishes the website notes to GitHub as well. Replace them.
+      # Also runs when one of the websites failed, because the GitHub release can exist by then.
+      - name: Set GitHub changelog
+        if: ${{ !cancelled() && steps.publish.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$TAG" --notes-file "$PREVIEW_DIR/GitHub.md"
+
+      - name: Create preview
+        run: |
+          cp .release/*.zip "$PREVIEW_DIR/"
+          # Deleted by the packager after a successful upload.
+          if [[ -f ".release/WOWI-$TAG-CHANGELOG.txt" ]]; then
+            cp ".release/WOWI-$TAG-CHANGELOG.txt" "$PREVIEW_DIR/WoWInterface.bbcode"
+          fi
+
+          {
+            if [[ "$PUBLISH" == "true" ]]; then
+              echo "# $TAG: published"
+            else
+              echo "# $TAG: test run, nothing was uploaded"
+            fi
+
+            echo
+            echo "# Notes: GitHub"
+            echo
+            cat "$PREVIEW_DIR/GitHub.md"
+
+            echo
+            echo "# Notes: CurseForge and Wago"
+            echo
+            cat "$PREVIEW_DIR/CurseForge and Wago.md"
+
+            if [[ -f "$PREVIEW_DIR/WoWInterface.bbcode" ]]; then
+              echo
+              echo
+              echo "# Notes: WoWInterface"
+              echo
+              echo '````text'
+              cat "$PREVIEW_DIR/WoWInterface.bbcode"
+              echo
+              echo '````'
+            fi
+
+            echo
+            echo
+            echo "# Package"
+            echo
+            for zip in "$PREVIEW_DIR"/*.zip; do
+              echo '````text'
+              echo "${zip##*/}"
+              unzip -p "$zip" '*/DelveCompanion_Mainline.toc' | grep -E '^## (Interface|Version):'
+              echo
+              unzip -Z1 "$zip"
+              echo '````'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attach preview
+        uses: actions/upload-artifact@v7
+        with:
+          name: preview-${{ env.TAG }}
+          path: ${{ env.PREVIEW_DIR }}
+          if-no-files-found: error

@@ -1,0 +1,167 @@
+local addonName, AddonTbl = ...
+
+---@type DelveCompanion
+local DelveCompanion = AddonTbl.DelveCompanion
+
+---@type Logger
+local Logger = DelveCompanion.Logger
+---@type Config
+local Config = DelveCompanion.Config
+---@type Lockit
+local Lockit = DelveCompanion.Lockit
+---@type Timing
+local Timing = AddonTbl.Timing
+
+--#region Constants
+
+---@type string
+local AUTO_EXIT_SAVE_KEY = "delveAutoExitEnabled"
+
+---@type string
+local EVENT_FRAME_NAME = "DelveCompanionProgressTrackingFrame"
+---@type number
+local SCENARIO_DELVE_TYPE = 8
+
+---@type number Events are processed this long after the last event of the same kind.
+local EVENT_PROCESSING_DELAY_SEC = 1
+
+---@type number
+local RESPAWN_SPELL = 433110
+
+---@type number
+local EXIT_DELVE_STATIC_POPUP_ID = 424700
+--#endregion
+
+---@class (exact) ProgressTracker
+---@field EventFrame Frame
+---@field eventTimers table<string, TimingTimer> One per event name, so different events never replace each other.
+---@field isSubscribed boolean
+---@field isDelveInProgress boolean
+---@field lastSeenScenario string
+local ProgressTracker = {}
+DelveCompanion.ProgressTracker = ProgressTracker
+
+local baseEvents = {
+    "SCENARIO_CRITERIA_UPDATE",
+    "ZONE_CHANGED_NEW_AREA",
+    "DISPLAY_EVENT_TOAST_LINK"
+}
+
+--- Whether the `DISPLAY_EVENT_TOAST_LINK` toast tells about the activated respawn.
+---@param link string
+---@return boolean
+local function IsRespawnToast(link)
+    return string.match(link, RESPAWN_SPELL) ~= nil
+end
+
+---@param self ProgressTracker
+---@param eventName string
+---@return TimingTimer
+function ProgressTracker:GetEventTimer(eventName)
+    local timer = self.eventTimers[eventName]
+    if not timer then
+        timer = Timing.NewTimer(EVENT_PROCESSING_DELAY_SEC, function(...)
+            self:ProcessEvent(eventName, ...)
+        end)
+        self.eventTimers[eventName] = timer
+    end
+
+    return timer
+end
+
+---@param self ProgressTracker
+function ProgressTracker:Init()
+    -- Logger:Log("[ProgressTracker] Init started...")
+
+    self.eventTimers = {}
+
+    local frame = CreateFrame("Frame", EVENT_FRAME_NAME, UIParent)
+    frame:RegisterEvent("SCENARIO_UPDATE")
+
+    ---@param owner Frame
+    ---@param eventName string
+    ---@param ... any
+    local function ProcessEventInternal(owner, eventName, ...)
+        -- Other toasts are skipped here, so they can't replace the pending one about the respawn.
+        if eventName == "DISPLAY_EVENT_TOAST_LINK" and not IsRespawnToast(...) then
+            return
+        end
+
+        self:GetEventTimer(eventName):Start(...)
+    end
+
+    frame:SetScript("OnEvent", ProcessEventInternal)
+    self.EventFrame = frame
+
+    self:UpdateSeenScenario()
+    self:UpdateDelveStatus()
+    if self.isDelveInProgress then
+        -- If UI Reload or Login happens in the midst of the Delve, force register required events.
+        FrameUtil.RegisterFrameForEvents(self.EventFrame, baseEvents)
+    end
+
+    --- Auto exit Delves when the popup is shown.
+    ---@param which string The name of the StaticPopup being shown.
+    ---@param data number ID of the shown StaticPopup.
+    hooksecurefunc("StaticPopup_Show", function(which, text_arg1, text_arg2, data)
+        if data == EXIT_DELVE_STATIC_POPUP_ID and DelveCompanion.AddonSettings:Get(AUTO_EXIT_SAVE_KEY) then
+            C_PartyInfo.DelveTeleportOut()
+        end
+    end)
+end
+
+---@param self ProgressTracker
+function ProgressTracker:UpdateSeenScenario()
+    local info = C_ScenarioInfo.GetScenarioInfo()
+
+    -- Ritual Sites have the same scenario type as Delves/Labyrinth, but they use a UI Texture Kit. So we check for that to differentiate between the two.
+    self.lastSeenScenario = (info and info.uiTextureKit == nil) and info.type or 0
+
+    -- Logger:Log("[ProgressTracker] Scenario: %s", tostring(self.lastSeenScenario))
+end
+
+---@param self ProgressTracker
+function ProgressTracker:UpdateDelveStatus()
+    local info = C_ScenarioInfo.GetScenarioInfo()
+
+    -- Ritual Sites have the same scenario type as Delves/Labyrinth, but they use a UI Texture Kit. So we check for that to differentiate between the two.
+    self.isDelveInProgress = (info and info.uiTextureKit == nil) and info.type == SCENARIO_DELVE_TYPE or false
+
+    -- Logger:Log("[ProgressTracker] DelveStatus: %s", tostring(self.isDelveInProgress))
+end
+
+---@param self ProgressTracker
+function ProgressTracker:ProcessEvent(eventName, ...)
+    -- Logger:Log("[ProgressTracker] Processing event: %s", eventName)
+
+    self:UpdateDelveStatus()
+
+    if eventName == "SCENARIO_UPDATE" then
+        if self.isDelveInProgress and not self.isSubscribed then
+            self:UpdateSeenScenario()
+
+            FrameUtil.RegisterFrameForEvents(self.EventFrame, baseEvents)
+            self.isSubscribed = true
+
+            EventRegistry:TriggerEvent(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_IN_PROGRESS)
+        end
+    elseif eventName == "SCENARIO_CRITERIA_UPDATE" then
+        if C_PartyInfo.IsDelveComplete() then
+            self.EventFrame:UnregisterEvent("SCENARIO_CRITERIA_UPDATE")
+
+            EventRegistry:TriggerEvent(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_COMPLETED)
+        end
+    elseif eventName == "DISPLAY_EVENT_TOAST_LINK" then
+        -- Only the respawn toast gets here.
+        EventRegistry:TriggerEvent(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_RESPAWN_ACTIVATED)
+
+        self.EventFrame:UnregisterEvent("DISPLAY_EVENT_TOAST_LINK")
+    elseif eventName == "ZONE_CHANGED_NEW_AREA" then
+        if self.lastSeenScenario == SCENARIO_DELVE_TYPE and not self.isDelveInProgress then
+            FrameUtil.UnregisterFrameForEvents(self.EventFrame, baseEvents)
+            self.isSubscribed = false
+
+            EventRegistry:TriggerEvent(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_EXITED)
+        end
+    end
+end

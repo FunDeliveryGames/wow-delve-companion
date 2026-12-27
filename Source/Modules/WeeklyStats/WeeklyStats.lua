@@ -23,24 +23,24 @@ local WeeklyStats = {}
 DelveCompanion.WeeklyStats = WeeklyStats
 
 local function OnScenarioCompleted(ownerID, ...)
-    Logger.Log("Scenario has been completed")
+    Logger:Log("Scenario has been completed")
 
     local info = C_ScenarioInfo.GetScenarioInfo()
     if info == nil then
-        Logger.Log("Scenario info is nil")
+        Logger:Log("Scenario info is nil")
         return
     end
 
-    Logger.LogTable(info)
+    Logger:LogTable(info)
 
     if info.name ~= SCENARIO_DELVE_NAME then
-        Logger.Log("Not a Delve?")
+        Logger:Log("Not a Delve?")
         return
     end
 
     local widgetInfo = C_UIWidgetManager.GetScenarioHeaderDelvesWidgetVisualizationInfo(WIDGET_ID_DELVE_SCENARIO)
     if widgetInfo then
-        Logger.Log("Completed: %s - Tier %s",
+        Logger:Log("Completed: %s - Tier %s",
             C_Map.GetMapInfo(C_Map.GetBestMapForUnit("player")).name,
             widgetInfo.tierText)
     end
@@ -53,10 +53,10 @@ local function OnZoneChanged(ownerID, ...)
         return
     end
 
-    local isInDelve = DelveCompanion:GetDelveConfigByMapId(mapID) ~= nil
+    local isInDelve = DelveCompanion.DelvesData:Get(mapID) ~= nil
 
     if isInDelve then
-        Logger.Log("Entered delve: %s", C_Map.GetMapInfo(mapID).name)
+        Logger:Log("Entered delve: %s", C_Map.GetMapInfo(mapID).name)
         EventRegistry:RegisterFrameEventAndCallback("SCENARIO_COMPLETED", OnScenarioCompleted, WeeklyStats)
     else
         EventRegistry:UnregisterFrameEventAndCallback("SCENARIO_COMPLETED", WeeklyStats)
@@ -65,13 +65,13 @@ local function OnZoneChanged(ownerID, ...)
     -- Unsafe way...
     -- local delveDiff = 208
 
-    -- Logger.Log("ZoneChanged...")
+    -- Logger:Log("ZoneChanged...")
     -- C_Timer.After(1, function(cb)
     --     local diffId = select(3, GetInstanceInfo())
-    --     Logger.Log("Diff ID: %d", diffId)
+    --     Logger:Log("Diff ID: %d", diffId)
 
     --     if diffId == delveDiff then
-    --         Logger.Log("Entered a delve: %s", C_Map.GetMapInfo(C_Map.GetBestMapForUnit("player")).name)
+    --         Logger:Log("Entered a delve: %s", C_Map.GetMapInfo(C_Map.GetBestMapForUnit("player")).name)
     --     end
 
     --     EventRegistry:RegisterCallback("SCENARIO_CRITERIA_UPDATE", OnCriteriaUpdate)
@@ -79,7 +79,7 @@ local function OnZoneChanged(ownerID, ...)
 end
 
 function WeeklyStats:Init()
-    Logger.Log("WeeklyStats Init...")
+    Logger:Log("WeeklyStats Init...")
 
     EventRegistry:RegisterFrameEventAndCallback("SCENARIO_COMPLETED", OnScenarioCompleted)
 end
