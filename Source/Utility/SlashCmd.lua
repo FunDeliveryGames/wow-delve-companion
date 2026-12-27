@@ -67,10 +67,12 @@ end
 ---@return string
 local function FormatRun(run)
     local record = DelveCompanion.DelvesData:Get(run.mapID)
-    return string.format("%s (%d) | tier: %s | story: %s | bountiful: %s | started: %s | deaths: %d | players: %d%s",
+    local labyrinth = run.labyrinth and string.format(" | chambers: %d | final boss killed: %s",
+        run.labyrinth.chambers, tostring(run.labyrinth.isBossKilled == true)) or ""
+    return string.format("%s (%d) | tier: %s | story: %s | bountiful: %s | started: %s | deaths: %d | players: %d%s%s",
         record and record.delveName or "?", run.mapID, tostring(run.tier or run.tierText), tostring(run.story),
         tostring(run.bountiful == true), date("%a %d.%m %H:%M:%S", run.startedAt), run.deaths, run.players,
-        run.joinedLate and " | joined late" or "")
+        labyrinth, run.joinedLate and " | joined late" or "")
 end
 
 ---@param run DelveRun
@@ -81,6 +83,40 @@ local function FormatCompletedRun(run)
         tostring(run.spec), tostring(run.role), tostring(run.companion),
         run.companionRole and GetEnumName(Enum.CompanionRoleType, run.companionRole) or "nil",
         tostring(run.combatCurio), tostring(run.utilityCurio))
+end
+
+--- Each step of reading the companion's configuration, to see which one returns nothing.
+local function PrintCompanionConfig()
+    local treeID = C_DelvesUI.GetTraitTreeForCompanion()
+    local configID = treeID and C_Traits.GetConfigIDByTreeID(treeID)
+    print(string.format("  Companion config: tree %s | config: %s", tostring(treeID),
+        tostring(configID)))
+    if not configID then
+        return
+    end
+
+    for name, role in pairs(Enum.CompanionRoleType) do
+        local subTreeID = C_DelvesUI.GetRoleSubtreeForCompanion(role)
+        local subTree = subTreeID and C_Traits.GetSubTreeInfo(configID, subTreeID)
+        print(string.format("    Role %s: subtree %s | active: %s", name, tostring(subTreeID),
+            tostring(subTree and subTree.isActive)))
+    end
+
+    local nodes = {
+        { name = "Role", id = C_DelvesUI.GetRoleNodeForCompanion() },
+        { name = "Combat curio", id = C_DelvesUI.GetCurioNodeForCompanion(Enum.CurioType.Combat) },
+        { name = "Utility curio", id = C_DelvesUI.GetCurioNodeForCompanion(Enum.CurioType.Utility) }
+    }
+    for _, node in ipairs(nodes) do
+        local info = node.id and C_Traits.GetNodeInfo(configID, node.id)
+        local entryID = info and info.activeEntry and info.activeEntry.entryID
+        local entry = entryID and C_Traits.GetEntryInfo(configID, entryID)
+        print(string.format("    %s: node %s (found: %s) | visible: %s | rank: %s | committed: %s | entry: %s | definition: %s",
+            node.name, tostring(node.id), tostring(info and info.ID), tostring(info and info.isVisible),
+            tostring(info and info.activeRank),
+            info and info.entryIDsWithCommittedRanks and table.concat(info.entryIDsWithCommittedRanks, ", ") or "nil",
+            tostring(entryID), tostring(entry and entry.definitionID)))
+    end
 end
 
 --- What the game reports about the current Delve.
@@ -112,6 +148,9 @@ local function PrintDelveState()
     local companion, role, combatCurio, utilityCurio = Snapshot:GetCompanion()
     print(string.format("  Companion: %s | role: %s | curios: %s / %s", tostring(companion),
         role and GetEnumName(Enum.CompanionRoleType, role) or "nil", tostring(combatCurio), tostring(utilityCurio)))
+    if companion then
+        PrintCompanionConfig()
+    end
 end
 
 --- Debug output of WeeklyStats. Not localized on purpose.

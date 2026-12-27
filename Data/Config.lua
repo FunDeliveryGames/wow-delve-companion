@@ -19,6 +19,11 @@ end
 
 --#region Save Data
 
+--- Progress in the Labyrinth.
+---@class (exact) DelveRunLabyrinth
+---@field chambers number Cleared chambers. The final boss is not one of them.
+---@field isBossKilled boolean? Whether the final boss is killed. `true` or `nil`. The boss is available only on Tier 8 and higher.
+
 --- A completed Delve. Optional fields are `nil` when the game doesn't provide the data.
 --- Weekday and local time are not saved: get them with `date("*t", startedAt)`.
 ---@class (exact) DelveRun
@@ -31,13 +36,14 @@ end
 ---@field finishedAt number Server time at which the Treasure Room was opened.
 ---@field duration number Seconds spent inside until then. Offline time is not included.
 ---@field joinedLate boolean? `true` if the Delve was already in progress when the tracking started, so `duration` is incomplete.
+---@field labyrinth DelveRunLabyrinth? Only in the Labyrinth. `nil` for runs saved before it was tracked.
 ---@field week number? Server time at which the week of the completion started.
 ---@field deaths number Deaths of the player's character.
 ---@field players number The most players inside at once, including this one. Companions are not counted.
 ---@field playersAtEnd number Players inside at the completion.
 ---@field spec number? Specialization ID of the player.
 ---@field role string? Role of the player: `TANK`, `HEALER` or `DAMAGER`.
----@field companion number? Companion ID.
+---@field companion number? [PlayerCompanionInfo](https://wago.tools/db2/PlayerCompanionInfo) ID: the companion in a particular season. Not accepted by `C_DelvesUI` functions.
 ---@field companionRole number? `Enum.CompanionRoleType`.
 ---@field combatCurio number? Spell ID.
 ---@field utilityCurio number? Spell ID.
@@ -57,6 +63,9 @@ end
 ---@field duration number? Seconds spent inside before the last pause.
 ---@field pausedAt number? Server time of the last pause (reload, logout).
 ---@field stage number? Last seen scenario stage.
+---@field scenarioID number? Scenario of that stage. A Labyrinth has several.
+---@field labyrinth DelveRunLabyrinth?
+---@field openChamber number? Scenario ID of the Labyrinth chamber that is not cleared yet.
 ---@field serverID number? ID of the instance, if the game provides it.
 
 ---@class (exact) DelveRunsCharacter

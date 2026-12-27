@@ -6,7 +6,7 @@ local Case = T.Suite("WeeklyStats")
 local WEEK = Harness.WEEK
 
 -- Delve maps from Data/Config.lua, and a floor that is not there.
-local DELVE, OTHER_DELVE, FLOOR, ZONE = 2269, 2249, 99001, 2248
+local DELVE, OTHER_DELVE, FLOOR, ZONE, LABYRINTH = 2269, 2249, 99001, 2248, 2647
 local DELVE_TYPE = 8
 local HEADER_WIDGET_TYPE = 29
 local DPS, HEAL = 0, 1
@@ -38,6 +38,7 @@ local function StartClient(game, isReload)
         [ZONE] = { name = "Isle of Dorn", parentMapID = 0, mapType = 3 },
         [DELVE] = { name = "Earthcrawl Mines", parentMapID = ZONE, mapType = 4 },
         [OTHER_DELVE] = { name = "Fungal Folly", parentMapID = ZONE, mapType = 4 },
+        [LABYRINTH] = { name = "The Labyrinth of Kindo'jan", parentMapID = ZONE, mapType = 4 },
         [FLOOR] = { name = "Lower Floor", parentMapID = DELVE, mapType = 4 }
     }
 
@@ -47,7 +48,12 @@ local function StartClient(game, isReload)
     env.C_ScenarioInfo = {
         GetScenarioInfo = function()
             if game.map and not game.isScenarioLate then
-                return { type = DELVE_TYPE, currentStage = game.stage, numStages = 3, scenarioID = 1 }
+                return {
+                    type = game.scenarioType or DELVE_TYPE,
+                    currentStage = game.stage,
+                    numStages = game.numStages or 3,
+                    scenarioID = game.scenarioID or 1
+                }
             end
         end,
         GetScenarioStepInfo = function()
@@ -109,16 +115,20 @@ local function StartClient(game, isReload)
     -- Companion: role node 10, curio nodes 20 (combat) and 21 (utility).
     env.Enum.CompanionRoleType = { Dps = DPS, Heal = HEAL, Tank = 2 }
     env.Enum.CurioType = { Combat = 0, Utility = 1 }
+    -- The game returns 0 for the ID from `GetCompanionInfoForActivePlayer`. The active companion is used without an ID.
+    local function ForActiveCompanion(id, value)
+        return id == nil and value or 0
+    end
     env.C_DelvesUI = {
         GetActiveDelveTier = function() return { tier = game.apiTier or 0 } end,
         GetCompanionInfoForActivePlayer = function() return game.companionID end,
-        GetTraitTreeForCompanion = function() return 874 end,
-        GetRoleNodeForCompanion = function() return 10 end,
-        GetCurioNodeForCompanion = function(curioType) return 20 + curioType end,
-        GetRoleSubtreeForCompanion = function(role) return 300 + role end
+        GetTraitTreeForCompanion = function(id) return ForActiveCompanion(id, 874) end,
+        GetRoleNodeForCompanion = function(id) return ForActiveCompanion(id, 10) end,
+        GetCurioNodeForCompanion = function(curioType, id) return ForActiveCompanion(id, 20 + curioType) end,
+        GetRoleSubtreeForCompanion = function(role, id) return ForActiveCompanion(id, 300 + role) end
     }
     env.C_Traits = {
-        GetConfigIDByTreeID = function() return game.hasNoConfig ~= true and 5 or nil end,
+        GetConfigIDByTreeID = function(treeID) return treeID ~= 0 and not game.hasNoConfig and 5 or nil end,
         GetNodeInfo = function(_, nodeID)
             if nodeID == 21 and game.hasNoUtilityCurio then
                 return {}
@@ -126,10 +136,10 @@ local function StartClient(game, isReload)
             return { activeEntry = { entryID = nodeID } }
         end,
         GetEntryInfo = function(_, entryID)
-            if entryID == 10 then
-                return { subTreeID = 300 + game.companionRole }
-            end
             return { definitionID = entryID }
+        end,
+        GetSubTreeInfo = function(_, subTreeID)
+            return { isActive = subTreeID == 300 + (game.companionRole or -1) }
         end,
         GetDefinitionInfo = function(definitionID)
             return definitionID == 20 and { spellID = 1, overriddenSpellID = 1000 } or { spellID = 2000 }
@@ -424,6 +434,118 @@ Case("a run of another instance is not resumed", function()
     end
 end)
 
+Case("a Labyrinth run is resumed in any chamber", function()
+    for name, stage in pairs({ ["the next chamber"] = 1, ["between chambers"] = 0 }) do
+        local h, game = Start()
+        h:Enter(DELVE, 77)
+        game.stage, game.scenarioID = 2, 3540
+        h:FireEvent("SCENARIO_UPDATE", true)
+        h:Advance(100)
+        h:FireEvent("PLAYER_DEAD")
+
+        h = h:Reload(function(state)
+            state.stage = stage
+            state.scenarioID = stage == 0 and 3540 or 3342
+        end)
+        T.Equals(h.stats:GetActiveRun().deaths, 1, name)
+        T.Nil(h.stats:GetActiveRun().joinedLate, name)
+    end
+end)
+
+--- Replay scenario states: { scenario, stage, number of stages, type? }. Each is reported by several events, like in the game.
+local function PlayScenarios(h, states)
+    for _, state in ipairs(states) do
+        h.game.scenarioID, h.game.stage, h.game.numStages, h.game.scenarioType = unpack(state)
+        h:FireEvent("SCENARIO_CRITERIA_UPDATE", 1)
+        h:FireEvent("SCENARIO_UPDATE", true)
+        h:FireEvent("SCENARIO_COMPLETED")
+        h:FireEvent("SCENARIO_CRITERIA_UPDATE", 1)
+        h:Advance(1.5)
+    end
+end
+
+--- States of a chamber, and of choosing the next one.
+local function PlayChamber(h, scenarioID, scenarioType)
+    PlayScenarios(h, {
+        { scenarioID, 1, 2, scenarioType }, { scenarioID, 2, 2, scenarioType },
+        { scenarioID, 0, 0, scenarioType }, { scenarioID, 2, 0, scenarioType },
+        { 3342, 1, 1 }, { 3342, 1, 0 }
+    })
+end
+
+local function EnterLabyrinth(h)
+    h.game.scenarioID, h.game.numStages = 3540, 2
+    h:Enter(LABYRINTH, 77)
+end
+
+Case("counts Labyrinth chambers and the final boss in a full run", function()
+    local h = Start()
+    EnterLabyrinth(h)
+    T.Equals(h.stats:GetActiveRun().labyrinth.chambers, 0)
+
+    -- The order from a real run.
+    for index, scenarioID in ipairs({ 3540, 3345, 3620, 3719, 3608, 3482, 3560, 3674 }) do
+        PlayChamber(h, scenarioID)
+        T.Equals(h.stats:GetActiveRun().labyrinth.chambers, index)
+    end
+    PlayScenarios(h, { { 3444, 1, 3 }, { 3444, 2, 3 }, { 3444, 3, 3 } })
+    T.Nil(h.stats:GetActiveRun().labyrinth.isBossKilled, "during the fight")
+    PlayScenarios(h, { { 3706, 1, 1 } })
+    T.True(h.stats:GetActiveRun().labyrinth.isBossKilled)
+
+    h.game.isComplete = true
+    PlayScenarios(h, { { 3424, 1, 3 } })
+    T.Equals(h:Runs()[1].labyrinth.chambers, 8)
+    T.True(h:Runs()[1].labyrinth.isBossKilled)
+end)
+
+Case("counts chambers of a Labyrinth left early", function()
+    local h = Start()
+    EnterLabyrinth(h)
+    PlayChamber(h, 3547)
+    PlayChamber(h, 3664, 0) -- Without the Delve type.
+    PlayChamber(h, 3547)
+    h.game.isComplete = true
+    PlayScenarios(h, { { 3424, 1, 3 } })
+    T.Equals(h:Runs()[1].labyrinth.chambers, 3, "the same chamber twice")
+    T.Nil(h:Runs()[1].labyrinth.isBossKilled)
+end)
+
+Case("a reload in the Labyrinth doesn't change the number of chambers", function()
+    local h = Start()
+    EnterLabyrinth(h)
+    PlayChamber(h, 3547)
+    PlayScenarios(h, { { 3345, 1, 2 } })
+    h = h:Reload()
+    PlayScenarios(h, { { 3345, 0, 0 } })
+    T.Equals(h.stats:GetActiveRun().labyrinth.chambers, 2, "in a chamber")
+    h = h:Reload()
+    PlayScenarios(h, { { 3345, 2, 0 } })
+    T.Equals(h.stats:GetActiveRun().labyrinth.chambers, 2, "in a cleared chamber")
+end)
+
+Case("a reload in a chamber without the Delve type keeps the run", function()
+    local h = Start()
+    EnterLabyrinth(h)
+    PlayChamber(h, 3538)
+    PlayScenarios(h, { { 3664, 1, 4, 0 } })
+    h = h:Reload()
+    h:Advance(30)
+    T.NotNil(h.stats.runningSince, "resumed")
+
+    PlayScenarios(h, { { 3664, 0, 0, 0 }, { 3664, 4, 0, 0 }, { 3342, 1, 1 } })
+    T.Equals(h.stats:GetActiveRun().labyrinth.chambers, 2)
+    h:Leave()
+    T.Nil(h.stats:GetActiveRun(), "the exit is noticed after such a reload")
+end)
+
+Case("other Delves have no Labyrinth data", function()
+    local h = Start()
+    h:Enter()
+    PlayScenarios(h, { { 3183, 1, 5 }, { 3183, 0, 0 } })
+    T.Nil(h.stats:GetActiveRun().labyrinth)
+end)
+
 Case("a saved run is not completed by another completed Delve", function()
     local h = Start()
     h:Enter()
@@ -567,19 +689,27 @@ Case("missing and secret data doesn't break the run", function()
     T.Equals(h:Runs()[1].companionRole, HEAL)
     h:Leave()
 
+    game.companionRole = nil
+    h:Enter()
+    h:Finish()
+    h:Advance(5)
+    T.Nil(h:Runs()[2].companionRole, "not selected")
+    game.companionRole = HEAL
+    h:Leave()
+
     game.hasNoConfig = true
     h:Enter()
     h:Finish()
     h:Advance(5)
-    T.Equals(h:Runs()[2].companion, 2)
-    T.Nil(h:Runs()[2].companionRole)
+    T.Equals(h:Runs()[3].companion, 2)
+    T.Nil(h:Runs()[3].companionRole)
     h:Leave()
 
     game.companionID = 0
     h:Enter()
     h:Finish()
     h:Advance(5)
-    T.Nil(h:Runs()[3].companion)
+    T.Nil(h:Runs()[4].companion)
 end)
 
 Case("the story and Bountiful state are taken at the start", function()
@@ -628,11 +758,22 @@ Case("the debug command prints runs in any state", function()
     T.NotNil(output:find("Earthcrawl Mines (2269) | tier: 8", 1, true))
     T.NotNil(output:find("instanceServerID: 77", 1, true))
     T.NotNil(output:find("role: Heal | curios: 1000 / 2000", 1, true))
+    T.NotNil(output:find("Role Heal: subtree 301 | active: true", 1, true))
+    T.NotNil(output:find("Combat curio: node 20", 1, true))
+
+    game.hasNoConfig = true
+    T.NotNil(Run("runs"):find("tree 874 | config: nil", 1, true))
+    game.hasNoConfig = nil
 
     h:Finish()
     h:Advance(5)
     T.NotNil(Run("runs"):find("duration: 5 s", 1, true))
     T.NotNil(Run("runs all"):find("Tester-Realm: 1 runs", 1, true))
+    T.Nil(Run("runs"):find("chambers", 1, true))
+    h:Leave()
+
+    h:Enter(LABYRINTH)
+    T.NotNil(Run("runs"):find("chambers: 0 | final boss killed: false", 1, true))
 end)
 --#endregion
 

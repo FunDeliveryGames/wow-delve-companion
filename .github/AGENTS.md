@@ -147,6 +147,8 @@ This module tracks the lifecycle of a Delve session by reacting to scenario and 
 
 The tracked state is broadcast through `Definitions.Events.PROGRESS_TRACKER` so other components can react. Events are processed with a delay, so `DELVE_IN_PROGRESS` and `DELVE_COMPLETED` carry the server time of the original event. `DELVE_COMPLETED` fires once per Delve, always before `DELVE_EXITED`.
 
+Some Labyrinth chambers don't have the Delve scenario type in the game data. They are recognized by ID (`UNTYPED_LABYRINTH_SCENARIOS`) or by the Labyrinth map. The log says `not a Delve, scenario …` for anything not recognized.
+
 Agent note: if you need to add or change behavior tied to “in Delve” state, start here.
 
 ### 5) In-Delve Widget
@@ -161,9 +163,11 @@ Location: [Source/Modules/WeeklyStats](Source/Modules/WeeklyStats)
 
 Records every completed Delve of every character. Only the logic: there is no UI yet.
 
-- `WeeklyStats.lua` – the run in progress: start, pause, resume, discard, complete. It is kept in the character save (`activeDelveRun`), so it survives a reload and a short logout. Leaving the Delve discards it. After a login it is resumed only if the player is still in the same Delve (map, instance ID, scenario stage). The location is checked twice before discarding, because scenario data can arrive late.
+- `WeeklyStats.lua` – the run in progress: start, pause, resume, discard, complete. It is kept in the character save (`activeDelveRun`), so it survives a reload and a short logout. Leaving the Delve discards it. After a login it is resumed only if the player is still in the same Delve (map, instance ID, scenario stage; a Labyrinth is a chain of scenarios, so stages are compared only within the same one). The location is checked twice before discarding, because scenario data can arrive late.
 - `RunSnapshot.lua` – reads the current Delve from the game (tier, players inside, spec, companion and its curios). Returns `nil` for missing or secret data. Companions are party members for the game, so they are excluded with `UnitInPartyIsAI`.
 - `RunHistory.lua` – the only code that uses the `delveRuns` account save. A UI should read runs with `GetRuns(filter)`, `GetSummary(filter)` and `GetCharacters()`, and refresh on `Definitions.Events.WEEKLY_STATS.RUN_ADDED`.
+
+In the Labyrinth, a run also has `labyrinth`: the number of cleared chambers and whether the final boss is killed. Leaving early through Kinduru completes the run too, so these tell a full run apart. Every chamber is a scenario of its own, and `numStages` becomes 0 when it's cleared. Scenarios that are not chambers (choosing the path, the final boss, Treasure Room) are listed in `RunSnapshot.lua`.
 
 Runs are never removed: a week is a filter. The save must stay below 262,143 distinct constants (Lua 5.1 limit per file), otherwise WoW can't load it and all account data is lost. A run adds about two (its timestamps). Increase `delveRuns.version` when the layout changes.
 

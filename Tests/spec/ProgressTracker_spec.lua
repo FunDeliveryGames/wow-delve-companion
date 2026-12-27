@@ -17,7 +17,7 @@ local function Start(scenarioType)
 
     env.C_ScenarioInfo = {
         GetScenarioInfo = function()
-            return h.scenarioType and { type = h.scenarioType } or nil
+            return h.scenarioType and { type = h.scenarioType, scenarioID = h.scenarioID, uiTextureKit = h.textureKit } or nil
         end
     }
     env.C_PartyInfo = {
@@ -67,6 +67,40 @@ Case("tracks entering and leaving a Delve", function()
     h:FireEvent("ZONE_CHANGED_NEW_AREA")
     h:Advance(1)
     T.ListEquals(h.fired, { "DELVE_IN_PROGRESS", "DELVE_EXITED" })
+end)
+
+Case("Labyrinth chambers without the Delve type are a Delve", function()
+    local h, tracker = Start(DELVE)
+    h.scenarioType, h.scenarioID = 0, 3664
+    h:FireEvent("ZONE_CHANGED_NEW_AREA")
+    h:FireEvent("SCENARIO_UPDATE", true)
+    h:Advance(5)
+    T.True(tracker.isDelveInProgress)
+    T.ListEquals(h.fired, { "DELVE_IN_PROGRESS" }, "not exited")
+
+    -- A new chamber, on both maps of the Labyrinth.
+    h.scenarioID = 99999
+    h.world.mapFallback = true
+    h.world.maps = { [2648] = { name = "Lower Floor", parentMapID = 2647, mapType = 4 } }
+    h.addonTable.DelveCompanion.DelvesData:Init()
+    for _, mapID in ipairs({ 2647, 2648 }) do
+        h.env.C_Map.GetBestMapForUnit = function() return mapID end
+        tracker:UpdateDelveStatus()
+        T.True(tracker.isDelveInProgress, "map " .. mapID)
+    end
+
+    h.env.C_Map.GetBestMapForUnit = function() return 2269 end
+    tracker:UpdateDelveStatus()
+    T.False(tracker.isDelveInProgress, "the map of another Delve")
+
+    h.env.C_Map.GetBestMapForUnit = function() return nil end
+    tracker:UpdateDelveStatus()
+    T.False(tracker.isDelveInProgress, "another scenario")
+
+    h.scenarioType, h.textureKit = DELVE, "ritual"
+    h.env.C_Map.GetBestMapForUnit = function() return 2647 end
+    tracker:UpdateDelveStatus()
+    T.False(tracker.isDelveInProgress, "Ritual Site")
 end)
 
 Case("a burst of criteria updates uses one timer and completes the Delve once", function()

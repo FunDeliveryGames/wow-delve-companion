@@ -21,6 +21,13 @@ local AUTO_EXIT_SAVE_KEY = "delveAutoExitEnabled"
 local EVENT_FRAME_NAME = "DelveCompanionProgressTrackingFrame"
 ---@type number
 local SCENARIO_DELVE_TYPE = 8
+---@type table<number, boolean> [Scenarios](https://wago.tools/db2/Scenario) of the Labyrinth that don't have the Delve type in the game data. New ones are recognized by the map, but it can be unavailable after a loading screen.
+local UNTYPED_LABYRINTH_SCENARIOS = {
+    [3512] = true, -- Setting Things Right
+    [3663] = true, -- Setting Things Right
+    [3664] = true, -- Setting Things Right
+    [3678] = true  -- Soul of the Labyrinth
+}
 
 ---@type number Events are processed this long after the last event of the same kind.
 local EVENT_PROCESSING_DELAY_SEC = 1
@@ -40,7 +47,7 @@ local EXIT_DELVE_STATIC_POPUP_ID = 424700
 ---@field startedAt number? Server time at which the current Delve was first seen. `nil` outside.
 ---@field completedAt number? Server time at which the current Delve was completed. `nil` until then, and outside.
 ---@field isCompletionAnnounced boolean Whether `DELVE_COMPLETED` has been triggered for the current Delve.
----@field lastSeenScenario string
+---@field lastSeenScenario number `SCENARIO_DELVE_TYPE`, or 0 if it was not a Delve.
 local ProgressTracker = {}
 DelveCompanion.ProgressTracker = ProgressTracker
 
@@ -50,6 +57,26 @@ local baseEvents = {
     "ZONE_CHANGED_NEW_AREA",
     "DISPLAY_EVENT_TOAST_LINK"
 }
+
+---@return boolean
+local function IsOnLabyrinthMap()
+    local record = DelveCompanion.DelvesData:FindByMap(C_Map.GetBestMapForUnit("player"))
+    return record ~= nil and record.kind == DelveCompanion.Definitions.DelveKind.Labyrinth
+end
+
+--- Whether the current scenario belongs to a Delve or the Labyrinth.
+---@return boolean
+local function IsDelveScenario()
+    local info = C_ScenarioInfo.GetScenarioInfo()
+
+    -- Ritual Sites have the same scenario type as Delves/Labyrinth, but they use a UI Texture Kit. So we check for that to differentiate between the two.
+    if not info or info.uiTextureKit ~= nil then
+        return false
+    end
+
+    return info.type == SCENARIO_DELVE_TYPE or UNTYPED_LABYRINTH_SCENARIOS[info.scenarioID] == true
+        or IsOnLabyrinthMap()
+end
 
 --- Whether the `DISPLAY_EVENT_TOAST_LINK` toast tells about the activated respawn.
 ---@param link string
@@ -118,20 +145,14 @@ end
 
 ---@param self ProgressTracker
 function ProgressTracker:UpdateSeenScenario()
-    local info = C_ScenarioInfo.GetScenarioInfo()
-
-    -- Ritual Sites have the same scenario type as Delves/Labyrinth, but they use a UI Texture Kit. So we check for that to differentiate between the two.
-    self.lastSeenScenario = (info and info.uiTextureKit == nil) and info.type or 0
+    self.lastSeenScenario = IsDelveScenario() and SCENARIO_DELVE_TYPE or 0
 
     -- Logger:Log("[ProgressTracker] Scenario: %s", tostring(self.lastSeenScenario))
 end
 
 ---@param self ProgressTracker
 function ProgressTracker:UpdateDelveStatus()
-    local info = C_ScenarioInfo.GetScenarioInfo()
-
-    -- Ritual Sites have the same scenario type as Delves/Labyrinth, but they use a UI Texture Kit. So we check for that to differentiate between the two.
-    self.isDelveInProgress = (info and info.uiTextureKit == nil) and info.type == SCENARIO_DELVE_TYPE or false
+    self.isDelveInProgress = IsDelveScenario()
 
     -- Logger:Log("[ProgressTracker] DelveStatus: %s", tostring(self.isDelveInProgress))
 end
@@ -150,6 +171,12 @@ end
 function ProgressTracker:CaptureTimes(eventName)
     self:UpdateDelveStatus()
     if not self.isDelveInProgress then
+        local info = C_ScenarioInfo.GetScenarioInfo()
+        if info then
+            -- Helps to find Delve content that is not recognized.
+            Logger:Log("[ProgressTracker] %s: not a Delve, scenario %s, type %s, stage %s/%s", eventName,
+                tostring(info.scenarioID), tostring(info.type), tostring(info.currentStage), tostring(info.numStages))
+        end
         return
     end
 

@@ -635,6 +635,26 @@ function DelvesData:FindByEntranceName(text)
     return best
 end
 
+--- Find the Delve a map belongs to. Delves can have several floors, each with its own map.
+---@param self DelvesData
+---@param mapID number?
+---@return DelveRecord?
+function DelvesData:FindByMap(mapID)
+    local currentID = mapID
+    while currentID and currentID ~= 0 do
+        local record = byID[currentID]
+        if record then
+            return record
+        end
+
+        local mapInfo = C_Map.GetMapInfo(currentID)
+        currentID = mapInfo and mapInfo.parentMapID
+    end
+
+    local mapInfo = mapID and C_Map.GetMapInfo(mapID)
+    return mapInfo and self:FindByEntranceName(mapInfo.name) or nil
+end
+
 --- LE_EXPANSIONs that have Delves, ascending.
 ---@param self DelvesData
 ---@return number[]

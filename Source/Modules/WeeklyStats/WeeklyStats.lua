@@ -30,6 +30,12 @@ local REFRESH_EVENTS = {
     "GROUP_ROSTER_UPDATE",
     "SCENARIO_UPDATE"
 }
+
+---@type string[] Events after which a Labyrinth chamber may be cleared, in addition to `SCENARIO_UPDATE`.
+local LABYRINTH_EVENTS = {
+    "SCENARIO_CRITERIA_UPDATE",
+    "SCENARIO_COMPLETED"
+}
 --#endregion
 
 --- Records completed Delves.
@@ -91,7 +97,7 @@ end
 ---@param self WeeklyStats
 ---@param record DelveRecord
 function WeeklyStats:Start(record)
-    local stage = self.Snapshot:GetStage()
+    local stage, scenarioID = self.Snapshot:GetStage()
     local startedAt = DelveCompanion.ProgressTracker.startedAt or GetServerTime()
 
     Logger:Log("[WeeklyStats] Run started: %s", record.delveName)
@@ -107,6 +113,8 @@ function WeeklyStats:Start(record)
         players = 1,
         duration = 0,
         stage = stage,
+        scenarioID = scenarioID,
+        labyrinth = record.kind == DelveCompanion.Definitions.DelveKind.Labyrinth and { chambers = 0 } or nil,
         serverID = self.Snapshot:GetServerID()
     })
     self:Refresh()
@@ -153,8 +161,35 @@ function WeeklyStats:IsSameInstance(run)
         return false
     end
 
-    local stage = self.Snapshot:GetStage()
-    return not (run.stage and stage and stage < run.stage)
+    local stage, scenarioID = self.Snapshot:GetStage()
+    return not (run.stage and stage and run.scenarioID == scenarioID and stage < run.stage)
+end
+
+--- Count cleared chambers and notice the death of the final boss.
+--- Called on the events themselves: a cleared chamber is replaced with the next scenario in a few seconds.
+---@param self WeeklyStats
+function WeeklyStats:UpdateLabyrinth()
+    local run = self:GetActiveRun()
+    local labyrinth = run and run.labyrinth
+    if not (run and labyrinth and self.runningSince) then
+        return
+    end
+
+    local chamber, isCleared, isBossKilled = self.Snapshot:GetLabyrinthState()
+    if isBossKilled and not labyrinth.isBossKilled then
+        labyrinth.isBossKilled = true
+        Logger:Log("[WeeklyStats] The final boss is killed")
+    elseif chamber and not isCleared and run.openChamber ~= chamber then
+        run.openChamber = chamber
+    elseif chamber and isCleared and run.openChamber == chamber then
+        -- Several events tell about the same chamber. Only the first one is counted.
+        run.openChamber = nil
+        labyrinth.chambers = labyrinth.chambers + 1
+        Logger:Log("[WeeklyStats] Chamber cleared: scenario %d, total %d", chamber, labyrinth.chambers)
+    else
+        return
+    end
+    SaveActiveRun(run)
 end
 
 --- Update the data that can change during the run.
@@ -173,9 +208,13 @@ function WeeklyStats:Refresh()
         run.tierText = not tier and (tierText or run.tierText) or nil
     end
     run.players = math.max(run.players, self.Snapshot:GetPlayers(record))
-    run.stage = self.Snapshot:GetStage() or run.stage
+    local stage, scenarioID = self.Snapshot:GetStage()
+    if stage then
+        run.stage, run.scenarioID = stage, scenarioID
+    end
     run.serverID = run.serverID or self.Snapshot:GetServerID()
     SaveActiveRun(run)
+    self:UpdateLabyrinth()
 end
 
 --- Start or resume the run. Call only while a Delve is in progress.
@@ -235,6 +274,7 @@ function WeeklyStats:Complete(finishedAt)
         finishedAt = finishedAt,
         duration = self:GetDuration(run, finishedAt),
         joinedLate = run.joinedLate,
+        labyrinth = run.labyrinth,
         week = self.History:GetCurrentWeek(),
         deaths = run.deaths,
         players = math.max(run.players, playersAtEnd),
@@ -382,9 +422,13 @@ function WeeklyStats:Init()
     for _, event in ipairs(REFRESH_EVENTS) do
         EventRegistry:RegisterFrameEventAndCallback(event, function()
             if self.runningSince then
+                self:UpdateLabyrinth()
                 self.refreshTimer:Start()
             end
         end, self)
+    end
+    for _, event in ipairs(LABYRINTH_EVENTS) do
+        EventRegistry:RegisterFrameEventAndCallback(event, self.UpdateLabyrinth, self)
     end
 end
 --#endregion

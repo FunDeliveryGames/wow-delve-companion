@@ -13,6 +13,18 @@ local INSTANCE_SERVER_ID_INDEX = 12
 
 ---@type number Party units are `party1`-`party4`. The player is not one of them.
 local MAX_PARTY_UNITS = 4
+
+---@type number Scenario that starts when the final boss of the Labyrinth is killed.
+local LABYRINTH_BOSS_KILLED_SCENARIO = 3706
+---@type table<number, boolean> [Scenarios](https://wago.tools/db2/Scenario) of the Labyrinth that are not chambers. Each of the others is one: there are many, and new ones may be added.
+local LABYRINTH_OTHER_SCENARIOS = {
+    [3342] = true,                           -- Choosing the next chamber.
+    [3721] = true,                           -- The same, when all chambers are cleared.
+    [3444] = true,                           -- The final boss.
+    [3678] = true,                           -- The final boss, not seen in the game.
+    [LABYRINTH_BOSS_KILLED_SCENARIO] = true,
+    [3424] = true                            -- Treasure Room.
+}
 --#endregion
 
 --- Reads the state of the current Delve from the game. Keeps nothing.
@@ -33,43 +45,41 @@ end
 
 --#region Delve
 
---- Find the Delve a map belongs to. Delves can have several floors, each with its own map.
----@param mapID number?
----@return DelveRecord?
-local function GetDelveByMap(mapID)
-    local DelvesData = DelveCompanion.DelvesData
-    if not mapID then
-        return nil
-    end
-
-    local currentID = mapID
-    while currentID and currentID ~= 0 do
-        local record = DelvesData:Get(currentID)
-        if record then
-            return record
-        end
-
-        local mapInfo = C_Map.GetMapInfo(currentID)
-        currentID = mapInfo and mapInfo.parentMapID
-    end
-
-    local mapInfo = C_Map.GetMapInfo(mapID)
-    return mapInfo and DelvesData:FindByEntranceName(mapInfo.name)
-end
-
 --- The Delve the player is in. Call only while a Delve is in progress.
 ---@param self WeeklyStatsRunSnapshot
 ---@return DelveRecord? # `nil` for unknown content, or if the map data is not available yet.
 function RunSnapshot:GetDelve()
-    return GetDelveByMap(C_Map.GetBestMapForUnit("player"))
-        or DelveCompanion.DelvesData:FindByEntranceName((GetInstanceInfo()))
+    local DelvesData = DelveCompanion.DelvesData
+    return DelvesData:FindByMap(C_Map.GetBestMapForUnit("player"))
+        or DelvesData:FindByEntranceName((GetInstanceInfo()))
 end
 
 ---@param self WeeklyStatsRunSnapshot
----@return number? stage
+---@return number? stage `nil` between the scenarios of a Labyrinth, when the game returns 0.
+---@return number? scenarioID Stages can be compared only within the same scenario. Each Labyrinth chamber is a separate one.
 function RunSnapshot:GetStage()
     local info = C_ScenarioInfo.GetScenarioInfo()
-    return info and Readable(info.currentStage)
+    local stage = info and Readable(info.currentStage)
+    if not stage or stage == 0 then
+        return nil, nil
+    end
+
+    return stage, Readable(info.scenarioID)
+end
+
+--- The current part of the Labyrinth. Call only while the player is in it.
+---@param self WeeklyStatsRunSnapshot
+---@return number? chamber Scenario ID of the current chamber. `nil` if the player is not in a chamber.
+---@return boolean isCleared Whether the chamber is cleared: its scenario has no stages anymore.
+---@return boolean isBossKilled Whether the final boss has just been killed. `false` again in the Treasure Room.
+function RunSnapshot:GetLabyrinthState()
+    local info = C_ScenarioInfo.GetScenarioInfo()
+    local scenarioID, numStages = info and Readable(info.scenarioID), info and Readable(info.numStages)
+    if not scenarioID or not numStages or LABYRINTH_OTHER_SCENARIOS[scenarioID] then
+        return nil, false, scenarioID == LABYRINTH_BOSS_KILLED_SCENARIO
+    end
+
+    return scenarioID, numStages == 0, false
 end
 
 --- ID of the instance. Not documented, so it may be unavailable.
@@ -152,7 +162,7 @@ function RunSnapshot:GetPlayers(record)
     for index = 1, MAX_PARTY_UNITS do
         local unit = "party" .. index
         if UnitExists(unit) and UnitIsPlayer(unit) and not UnitInPartyIsAI(unit)
-            and GetDelveByMap(C_Map.GetBestMapForUnit(unit)) == record
+            and DelveCompanion.DelvesData:FindByMap(C_Map.GetBestMapForUnit(unit)) == record
         then
             count = count + 1
         end
@@ -181,6 +191,9 @@ end
 
 --#region Companion
 
+-- `C_DelvesUI` functions use the active companion if its ID is omitted.
+-- Don't pass the result of `GetCompanionInfoForActivePlayer` to them: it's another kind of ID (one per season), and they return 0 for it.
+
 --- The selected option of a node in the companion's configuration.
 ---@param configID number
 ---@param nodeID number?
@@ -191,17 +204,14 @@ local function GetSelectedEntry(configID, nodeID)
     return entryID and C_Traits.GetEntryInfo(configID, entryID) or nil
 end
 
+--- Each role is a subtree of the companion's configuration. Only the selected one is active.
 ---@param configID number
----@param companionID number
 ---@return number? role A value of `Enum.CompanionRoleType`.
-local function GetCompanionRole(configID, companionID)
-    local entry = GetSelectedEntry(configID, C_DelvesUI.GetRoleNodeForCompanion(companionID))
-    if not (entry and entry.subTreeID) then
-        return nil
-    end
-
+local function GetCompanionRole(configID)
     for _, role in pairs(Enum.CompanionRoleType) do
-        if C_DelvesUI.GetRoleSubtreeForCompanion(role, companionID) == entry.subTreeID then
+        local subTreeID = C_DelvesUI.GetRoleSubtreeForCompanion(role)
+        local subTree = subTreeID and subTreeID ~= 0 and C_Traits.GetSubTreeInfo(configID, subTreeID)
+        if subTree and subTree.isActive then
             return role
         end
     end
@@ -210,18 +220,17 @@ local function GetCompanionRole(configID, companionID)
 end
 
 ---@param configID number
----@param companionID number
 ---@param curioType number A value of `Enum.CurioType`.
 ---@return number? spellID
-local function GetCurio(configID, companionID, curioType)
-    local entry = GetSelectedEntry(configID, C_DelvesUI.GetCurioNodeForCompanion(curioType, companionID))
+local function GetCurio(configID, curioType)
+    local entry = GetSelectedEntry(configID, C_DelvesUI.GetCurioNodeForCompanion(curioType))
     local definition = entry and entry.definitionID and C_Traits.GetDefinitionInfo(entry.definitionID)
     return definition and Readable(definition.overriddenSpellID or definition.spellID) or nil
 end
 
 --- Current companion and its configuration.
 ---@param self WeeklyStatsRunSnapshot
----@return number? companion
+---@return number? companion ID of the companion in the current season.
 ---@return number? role A value of `Enum.CompanionRoleType`.
 ---@return number? combatCurio Spell ID.
 ---@return number? utilityCurio Spell ID.
@@ -231,15 +240,15 @@ function RunSnapshot:GetCompanion()
         return nil
     end
 
-    local treeID = C_DelvesUI.GetTraitTreeForCompanion(companionID)
+    local treeID = C_DelvesUI.GetTraitTreeForCompanion()
     local configID = treeID and treeID ~= 0 and C_Traits.GetConfigIDByTreeID(treeID)
     if not configID then
         return companionID
     end
 
     return companionID,
-        GetCompanionRole(configID, companionID),
-        GetCurio(configID, companionID, Enum.CurioType.Combat),
-        GetCurio(configID, companionID, Enum.CurioType.Utility)
+        GetCompanionRole(configID),
+        GetCurio(configID, Enum.CurioType.Combat),
+        GetCurio(configID, Enum.CurioType.Utility)
 end
 --#endregion
