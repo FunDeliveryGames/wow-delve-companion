@@ -6,8 +6,14 @@
 	<Script file="RunSnapshot.lua" />
 	<Script file="RunHistory.lua" />
 
+	<Include file="UI\WeeklyStatsExpandableRow.xml" />
+	<Script file="UI\WeeklyStatsExpandableRow.lua" />
+	<Include file="UI\WeeklyStatsDateRow.xml" />
+	<Script file="UI\WeeklyStatsDateRow.lua" />
 	<Include file="UI\WeeklyStatsRunRow.xml" />
 	<Script file="UI\WeeklyStatsRunRow.lua" />
+	<Include file="UI\WeeklyStatsRunDetails.xml" />
+	<Script file="UI\WeeklyStatsRunDetails.lua" />
 	<Include file="UI\WeeklyStatsFrame.xml" />
 	<Script file="UI\WeeklyStatsFrame.lua" />
 </Ui>

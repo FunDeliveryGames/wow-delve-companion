@@ -4,6 +4,7 @@ local T, Harness = ...
 local Case = T.Suite("WeeklyStats")
 
 local WEEK = Harness.WEEK
+local DAY = Harness.DAY
 
 -- Delve maps from Data/Config.lua, and a floor that is not there.
 local DELVE, OTHER_DELVE, FLOOR, ZONE, LABYRINTH = 2269, 2249, 99001, 2248, 2647
@@ -889,5 +890,46 @@ Case("keeps characters apart and sums them up", function()
     local summary = History:GetSummary({ allCharacters = true })
     T.ListEquals({ summary.runs, summary.duration, summary.deaths, summary.highestTier }, { 2, 150, 1, 11 })
     T.Equals(History:GetSummary({ character = "Player-1-0C" }).runs, 0)
+end)
+
+Case("runs are grouped by the day of the completion, from the newest", function()
+    local h = Start()
+    -- Fixed time zone: the result must not depend on the computer.
+    h.env.date = function(format, time) return os.date("!" .. format, time) end
+    local History = h.stats.History
+    T.Equals(#History:GetRunsByDate(), 0)
+
+    local midnight = math.floor(h.game.time / DAY) * DAY
+    local function Add(mapID, finishedAt)
+        History:Add({ mapID = mapID, finishedAt = finishedAt, duration = 60, deaths = 0 })
+    end
+    Add(DELVE, midnight - DAY)
+    Add(LABYRINTH, midnight - 1)
+    Add(DELVE, midnight)
+    Add(LABYRINTH, midnight + DAY - 1)
+
+    local dates = History:GetRunsByDate()
+    T.Equals(#dates, 2)
+    T.Equals(dates[1].key, History:GetDateKey(midnight))
+    T.Equals(dates[1].time, midnight + DAY - 1, "time of the newest run")
+    T.ListEquals({ dates[1].runs[1].finishedAt, dates[1].runs[2].finishedAt }, { midnight + DAY - 1, midnight })
+    T.Equals(dates[2].key, History:GetDateKey(midnight - 1))
+    T.ListEquals({ dates[2].runs[1].finishedAt, dates[2].runs[2].finishedAt }, { midnight - 1, midnight - DAY })
+
+    dates = History:GetRunsByDate({ expansion = h.env.LE_EXPANSION_WAR_WITHIN })
+    T.ListEquals({ #dates, #dates[1].runs, #dates[2].runs }, { 2, 1, 1 })
+    T.Equals(dates[1].runs[1].mapID, DELVE)
+    T.Equals(#History:GetRunsByDate({ character = "Player-1-0C" }), 0)
+end)
+
+Case("the current character is available without any runs", function()
+    local h = Start()
+    T.Equals(#h.stats.History:GetCharacters(), 0)
+
+    local character = h.stats.History:GetCurrentCharacter()
+    T.Equals(character.key, "Player-1-0A")
+    T.Equals(character.name, "Tester")
+    T.NotNil(character.realm)
+    T.NotNil(character.class)
 end)
 --#endregion

@@ -41,17 +41,14 @@
                     <Anchor point="TOPLEFT" x="6" y="-21" />
                     <Anchor point="TOPRIGHT" x="-2" y="-21" />
                 </Anchors>
-                <Layers>
-                    <Layer level="ARTWORK">
-                        <FontString parentKey="CharacterName" inherits="GameFontNormalMed2"
-                            justifyH="LEFT">
-                            <Anchors>
-                                <Anchor point="LEFT" x="10" />
-                            </Anchors>
-                        </FontString>
-                    </Layer>
-                </Layers>
                 <Frames>
+                    <DropdownButton parentKey="CharacterDropdown"
+                        inherits="WowStyle1DropdownTemplate">
+                        <Size x="220" y="25" />
+                        <Anchors>
+                            <Anchor point="LEFT" x="6" />
+                        </Anchors>
+                    </DropdownButton>
                     <DropdownButton parentKey="ExpansionDropdown"
                         inherits="WowStyle1DropdownTemplate">
                         <Size x="160" y="25" />
@@ -116,7 +113,6 @@
         <Scripts>
             <OnLoad method="OnLoad" />
             <OnShow method="OnShow" />
-            <OnHide method="OnHide" />
         </Scripts>
     </Frame>
 </Ui>

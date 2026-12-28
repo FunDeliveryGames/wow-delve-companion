@@ -33,13 +33,19 @@ local WEEK_TOLERANCE_SEC = 2 * 86400
 ---@field realm string
 ---@field class string
 
+--- Runs completed on the same day.
+---@class (exact) DelveRunsDate
+---@field key string Compare it with `GetDateKey(time)`.
+---@field time number Server time of the newest run.
+---@field runs DelveRun[] From the newest to the oldest.
+
 --- Completed Delves of all characters. The only code that uses their save. Returned runs are read-only.
 ---@class WeeklyStatsRunHistory
 local RunHistory = {}
 DelveCompanion.WeeklyStats.History = RunHistory
 
 ---@return string? key Key of the current character.
-local function GetCurrentCharacter()
+local function GetCurrentCharacterKey()
     return UnitGUID("player")
 end
 
@@ -64,7 +70,7 @@ end
 ---@param run DelveRun
 ---@return string? character Key of the character. `nil` if the run can't be saved.
 function RunHistory:Add(run)
-    local key = GetCurrentCharacter()
+    local key = GetCurrentCharacterKey()
     if not key then
         return nil
     end
@@ -91,6 +97,22 @@ end
 ---@return number?
 function RunHistory:GetCurrentWeek()
     return LRT:GetPeriodStart(LRT.Period.Weekly)
+end
+
+--- The current character. Doesn't depend on the save, so it's available without any runs.
+---@param self WeeklyStatsRunHistory
+---@return DelveRunsCharacterInfo
+function RunHistory:GetCurrentCharacter()
+    -- Some of these functions return more values, which must not be passed on.
+    local name = UnitName("player")
+    local class = UnitClassBase("player")
+
+    return {
+        key = GetCurrentCharacterKey(),
+        name = name,
+        realm = GetRealmName(),
+        class = class
+    }
 end
 
 --- Characters that have completed any Delve, by name.
@@ -125,7 +147,7 @@ function RunHistory:GetRuns(filter)
 
     local characters = DelveCompanion.AddonSettings:Get(RUNS_SAVE_KEY).characters
     if not filter.allCharacters then
-        local key = filter.character or GetCurrentCharacter()
+        local key = filter.character or GetCurrentCharacterKey()
         characters = { key and characters[key] }
     end
 
@@ -142,6 +164,35 @@ function RunHistory:GetRuns(filter)
         table.sort(list, function(a, b)
             return a.finishedAt < b.finishedAt
         end)
+    end
+    return list
+end
+
+--- Calendar day in the local time zone. Different times of one day have the same key.
+---@param self WeeklyStatsRunHistory
+---@param time number Server time.
+---@return string
+function RunHistory:GetDateKey(time)
+    return date("%Y%m%d", time) --[[@as string]]
+end
+
+--- Runs matching the filter, grouped by the day of the completion. From the newest to the oldest.
+---@param self WeeklyStatsRunHistory
+---@param filter DelveRunsFilter?
+---@return DelveRunsDate[]
+function RunHistory:GetRunsByDate(filter)
+    local runs = self:GetRuns(filter)
+
+    local list = {}
+    for index = #runs, 1, -1 do
+        local run = runs[index]
+        local key = self:GetDateKey(run.finishedAt)
+        local last = list[#list]
+        if not last or last.key ~= key then
+            last = { key = key, time = run.finishedAt, runs = {} }
+            list[#list + 1] = last
+        end
+        table.insert(last.runs, run)
     end
     return list
 end

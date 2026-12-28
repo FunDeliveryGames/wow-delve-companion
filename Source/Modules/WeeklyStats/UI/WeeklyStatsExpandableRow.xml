@@ -1,0 +1,104 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.blizzard.com/wow/ui/ https://raw.githubusercontent.com/Gethe/wow-ui-source/live/Interface/AddOns/Blizzard_SharedXML/UI.xsd">
+    <!--
+    A panel that shows or hides the nested elements, like the abilities in the Encounter Journal.
+    The width is set by the list. The art is wider and higher than the panel, the same as in the journal.
+    Journal templates (UI-EJ-PaperHeader-*) can't be inherited: they exist only after the journal is loaded.
+    -->
+    <Button name="DelveCompanionWeeklyStatsExpandableRowTemplate"
+        mixin="DelveCompanion_WeeklyStatsExpandableRowMixin" virtual="true">
+        <Size x="600" y="26" />
+        <Layers>
+            <Layer level="BACKGROUND" textureSubLevel="-2">
+                <Texture parentKey="CollapsedMiddle" parentArray="CollapsedTextures"
+                    file="Interface\EncounterJournal\UI-EncounterJournalTextures_Tile"
+                    horizTile="true">
+                    <Size x="64" y="29" />
+                    <Anchors>
+                        <Anchor point="LEFT" x="31" y="-1" />
+                        <Anchor point="RIGHT" x="-29" y="-1" />
+                    </Anchors>
+                    <TexCoords left="0" right="1" top="0.34375000" bottom="0.40039063" />
+                </Texture>
+                <Texture parentKey="ExpandedMiddle" parentArray="ExpandedTextures"
+                    inherits="UI-PaperOverlay-PaperHeader-SelectUp-Mid" hidden="true">
+                    <Anchors>
+                        <Anchor point="LEFT" x="31" y="-1" />
+                        <Anchor point="RIGHT" x="-29" y="-1" />
+                    </Anchors>
+                </Texture>
+            </Layer>
+            <Layer level="BACKGROUND">
+                <Texture parentKey="CollapsedLeft" parentArray="CollapsedTextures"
+                    file="Interface\EncounterJournal\UI-EncounterJournalTextures">
+                    <Size x="64" y="29" />
+                    <Anchors>
+                        <Anchor point="LEFT" x="-1" y="-1" />
+                    </Anchors>
+                    <TexCoords left="0.84960938" right="0.97460938" top="0.49023438"
+                        bottom="0.51855469" />
+                </Texture>
+                <Texture parentKey="CollapsedRight" parentArray="CollapsedTextures"
+                    file="Interface\EncounterJournal\UI-EncounterJournalTextures">
+                    <Size x="64" y="29" />
+                    <Anchors>
+                        <Anchor point="RIGHT" x="3" y="-1" />
+                    </Anchors>
+                    <TexCoords left="0.72656250" right="0.85156250" top="0.52441406"
+                        bottom="0.55273438" />
+                </Texture>
+                <Texture parentKey="ExpandedLeft" parentArray="ExpandedTextures"
+                    inherits="UI-PaperOverlay-PaperHeader-SelectUp-Left" hidden="true">
+                    <Anchors>
+                        <Anchor point="LEFT" x="-1" y="-1" />
+                    </Anchors>
+                </Texture>
+                <Texture parentKey="ExpandedRight" parentArray="ExpandedTextures"
+                    inherits="UI-PaperOverlay-PaperHeader-SelectUp-Right" hidden="true">
+                    <Anchors>
+                        <Anchor point="RIGHT" x="3" y="-1" />
+                    </Anchors>
+                </Texture>
+            </Layer>
+            <Layer level="ARTWORK">
+                <FontString parentKey="Sign" inherits="GameFontNormalLarge" justifyH="CENTER">
+                    <Size x="12" y="12" />
+                    <Anchors>
+                        <Anchor point="LEFT" x="8" />
+                    </Anchors>
+                </FontString>
+            </Layer>
+            <Layer level="HIGHLIGHT">
+                <Texture file="Interface\EncounterJournal\UI-EncounterJournalTextures">
+                    <Size x="64" y="29" />
+                    <Anchors>
+                        <Anchor point="LEFT" x="-1" y="-1" />
+                    </Anchors>
+                    <TexCoords left="0.74218750" right="0.86718750" top="0.15820313"
+                        bottom="0.18652344" />
+                </Texture>
+                <Texture file="Interface\EncounterJournal\UI-EncounterJournalTextures">
+                    <Size x="64" y="29" />
+                    <Anchors>
+                        <Anchor point="RIGHT" x="3" y="-1" />
+                    </Anchors>
+                    <TexCoords left="0.87109375" right="0.99609375" top="0.15820313"
+                        bottom="0.18652344" />
+                </Texture>
+                <Texture file="Interface\EncounterJournal\UI-EncounterJournalTextures_Tile"
+                    horizTile="true">
+                    <Size x="64" y="29" />
+                    <Anchors>
+                        <Anchor point="LEFT" x="31" y="-1" />
+                        <Anchor point="RIGHT" x="-29" y="-1" />
+                    </Anchors>
+                    <TexCoords left="0" right="1" top="0.46484375" bottom="0.52148438" />
+                </Texture>
+            </Layer>
+        </Layers>
+        <Scripts>
+            <OnClick method="OnClick" />
+        </Scripts>
+    </Button>
+</Ui>

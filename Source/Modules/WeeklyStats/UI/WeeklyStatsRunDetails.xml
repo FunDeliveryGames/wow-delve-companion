@@ -1,0 +1,93 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.blizzard.com/wow/ui/ https://raw.githubusercontent.com/Gethe/wow-ui-source/live/Interface/AddOns/Blizzard_SharedXML/UI.xsd">
+    <Frame name="DelveCompanionWeeklyStatsCurioTemplate"
+        inherits="DelveCompanionCustomActionWidgetTemplate" hidden="true" virtual="true">
+        <Size x="24" y="24" />
+        <KeyValues>
+            <KeyValue key="iconSizeX" value="22" type="number" />
+            <KeyValue key="iconSizeY" value="22" type="number" />
+            <KeyValue key="displayLabel" value="false" type="boolean" />
+        </KeyValues>
+    </Frame>
+
+    <FontString name="DelveCompanionWeeklyStatsDetailTextTemplate" inherits="GameFontBlack"
+        justifyH="LEFT" wordwrap="false" virtual="true">
+        <Size y="24" />
+        <Color color="PAPER_FRAME_DARK_COLOR" />
+    </FontString>
+
+    <!-- Two columns with two lines each. The height is the same for all kinds of Delves. -->
+    <Frame name="DelveCompanionWeeklyStatsRunDetailsTemplate"
+        mixin="DelveCompanion_WeeklyStatsRunDetailsMixin" virtual="true">
+        <Size x="600" y="68" />
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture parentKey="Background" inherits="UI-PaperOverlay-AbilityTextBG"
+                    setAllPoints="true" />
+            </Layer>
+            <Layer level="BORDER">
+                <Texture parentKey="BottomBorder"
+                    inherits="UI-PaperOverlay-AbilityTextBottomBorder">
+                    <Anchors>
+                        <Anchor point="LEFT" relativePoint="BOTTOMLEFT" />
+                        <Anchor point="RIGHT" relativePoint="BOTTOMRIGHT" />
+                    </Anchors>
+                </Texture>
+            </Layer>
+            <Layer level="ARTWORK">
+                <!-- Left column -->
+                <FontString parentKey="Duration"
+                    inherits="DelveCompanionWeeklyStatsDetailTextTemplate">
+                    <Anchors>
+                        <Anchor point="TOPLEFT" x="16" y="-8" />
+                        <Anchor point="TOPRIGHT" relativePoint="TOP" x="-50" y="-8" />
+                    </Anchors>
+                </FontString>
+                <FontString parentKey="Party"
+                    inherits="DelveCompanionWeeklyStatsDetailTextTemplate">
+                    <Anchors>
+                        <Anchor point="TOPLEFT" x="16" y="-34" />
+                        <Anchor point="TOPRIGHT" relativePoint="TOP" x="-50" y="-34" />
+                    </Anchors>
+                </FontString>
+
+                <!-- Right column. The width of the companion's text is needed to place the icons after it. -->
+                <FontString parentKey="Companion"
+                    inherits="DelveCompanionWeeklyStatsDetailTextTemplate">
+                    <Anchors>
+                        <Anchor point="TOPLEFT" relativePoint="TOP" x="-40" y="-8" />
+                    </Anchors>
+                </FontString>
+                <Texture parentKey="CompanionRoleIcon" hidden="true">
+                    <Size x="18" y="18" />
+                    <Anchors>
+                        <Anchor point="LEFT" relativeKey="$parent.Companion"
+                            relativePoint="RIGHT" x="6" />
+                    </Anchors>
+                </Texture>
+                <FontString parentKey="Progress"
+                    inherits="DelveCompanionWeeklyStatsDetailTextTemplate">
+                    <Anchors>
+                        <Anchor point="TOPLEFT" relativePoint="TOP" x="-40" y="-34" />
+                        <Anchor point="TOPRIGHT" x="-12" y="-34" />
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+        <Frames>
+            <Frame parentKey="CombatCurio" inherits="DelveCompanionWeeklyStatsCurioTemplate">
+                <Anchors>
+                    <Anchor point="LEFT" relativeKey="$parent.CompanionRoleIcon"
+                        relativePoint="RIGHT" x="6" />
+                </Anchors>
+            </Frame>
+            <Frame parentKey="UtilityCurio" inherits="DelveCompanionWeeklyStatsCurioTemplate">
+                <Anchors>
+                    <Anchor point="LEFT" relativeKey="$parent.CombatCurio"
+                        relativePoint="RIGHT" x="4" />
+                </Anchors>
+            </Frame>
+        </Frames>
+    </Frame>
+</Ui>
