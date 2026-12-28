@@ -12,6 +12,9 @@ local Lockit = DelveCompanion.Lockit
 
 --#region Constants
 
+---@type string Subcommand: `/delvecomp history` opens or closes the window with completed Delves.
+local HISTORY_COMMAND = "history"
+
 ---@type string Debug subcommand: `/delvecomp data` prints Delves data, `/delvecomp data reset` simulates a daily reset.
 local DEBUG_DATA_COMMAND = "data"
 ---@type string
@@ -192,7 +195,11 @@ SLASH_DELVECOMPANION_SHOWDELVES2 = "/delvecomp"
 SLASH_DELVECOMPANION_SHOWDELVES3 = "/delves"
 SlashCmdList["DELVECOMPANION_SHOWDELVES"] = function(msg)
     local command, arg = strsplit(" ", strlower(strtrim(msg or "")), 2)
-    if command == DEBUG_DATA_COMMAND then
+    if command == HISTORY_COMMAND then
+        local frame = DelveCompanion:GetWeeklyStatsFrame()
+        frame:SetShown(not frame:IsShown())
+        return
+    elseif command == DEBUG_DATA_COMMAND then
         HandleDataCommand(arg)
         return
     elseif command == DEBUG_RUNS_COMMAND then

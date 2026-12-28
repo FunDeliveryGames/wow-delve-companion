@@ -825,6 +825,32 @@ Case("a run belongs to the week of its completion", function()
     T.Equals(#h:Runs({ week = secondWeek + 3600 }), 1, "daylight saving time")
 end)
 
+Case("runs are filtered by the expansion of the Delve", function()
+    local h = Start()
+    h:Enter(DELVE)
+    h:Finish()
+    h:Advance(5)
+    h:Leave()
+    h:Enter(LABYRINTH)
+    h:Finish()
+    h:Advance(5)
+
+    local tww, midnight = h.env.LE_EXPANSION_WAR_WITHIN, h.env.LE_EXPANSION_MIDNIGHT
+    T.Equals(#h:Runs(), 2, "any expansion by default")
+    T.Equals(#h:Runs({ expansion = tww }), 1)
+    T.Equals(h:Runs({ expansion = tww })[1].mapID, DELVE)
+    T.Equals(#h:Runs({ expansion = midnight }), 1)
+    T.Equals(h:Runs({ expansion = midnight })[1].mapID, LABYRINTH)
+
+    local week = h.stats.History:GetCurrentWeek()
+    T.Equals(#h:Runs({ expansion = tww, week = week }), 1)
+    T.Equals(#h:Runs({ expansion = tww, week = week - WEEK }), 0, "all conditions must match")
+
+    h:Runs({ expansion = tww })[1].mapID = FLOOR
+    T.Equals(#h:Runs({ expansion = tww }), 0, "unknown Delve")
+    T.Equals(#h:Runs(), 2)
+end)
+
 Case("keeps characters apart and sums them up", function()
     local h, game = Start()
     game.tierText = "Tier 8"

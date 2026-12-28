@@ -19,6 +19,7 @@ local WEEK_TOLERANCE_SEC = 2 * 86400
 ---@field character string? Key of the character. The current one by default.
 ---@field allCharacters boolean? Runs of all characters. `character` is ignored.
 ---@field week number? Start of the week, e.g. `GetCurrentWeek()`. Any week by default.
+---@field expansion number? LE_EXPANSION the Delve belongs to. Any expansion by default.
 
 ---@class (exact) DelveRunsSummary
 ---@field runs number
@@ -40,6 +41,22 @@ DelveCompanion.WeeklyStats.History = RunHistory
 ---@return string? key Key of the current character.
 local function GetCurrentCharacter()
     return UnitGUID("player")
+end
+
+---@param run DelveRun
+---@param filter DelveRunsFilter
+---@return boolean
+local function IsMatching(run, filter)
+    if filter.week and not (run.week and math.abs(run.week - filter.week) < WEEK_TOLERANCE_SEC) then
+        return false
+    end
+
+    if filter.expansion then
+        local record = DelveCompanion.DelvesData:Get(run.mapID)
+        return record ~= nil and record.expansion == filter.expansion
+    end
+
+    return true
 end
 
 --- Save a completed run of the current character.
@@ -115,7 +132,7 @@ function RunHistory:GetRuns(filter)
     local list = {}
     for _, character in pairs(characters) do
         for _, run in ipairs(character.runs) do
-            if not filter.week or (run.week and math.abs(run.week - filter.week) < WEEK_TOLERANCE_SEC) then
+            if IsMatching(run, filter) then
                 list[#list + 1] = run
             end
         end

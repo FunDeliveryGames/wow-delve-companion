@@ -21,7 +21,7 @@ The addon is organized around a central master table, `AddonTbl.DelveCompanion`,
 - `EJExtension` – integration with the Encounter Journal / Adventure Guide UI.
 - `ProgressTracker` – scenario-based Delve lifecycle tracking.
 - `InDelveWidget` – temporary frame shown during Delves.
-- `WeeklyStats` – records completed Delves of every character. No UI yet.
+- `WeeklyStats` – records completed Delves of every character and lists them in a window.
 - `GossipExtension` – auto-enter and Delves gossip enhancements.
 - `MinimapIcon` – optional minimap access point.
 - `UISkin` – restyles addon frames to match a supported UI suite (ElvUI, EllesmereUI).
@@ -49,7 +49,7 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 
 ### Core bootstrap and shared infrastructure
 - [Source/Bootstrap.lua](Source/Bootstrap.lua) – addon startup, dependency detection, and initialization sequence.
-- [Source/Core/Core.lua](Source/Core/Core.lua) – the `DelveCompanion` master table and small shared helpers (continent lookup, Loot Info frame, max tier).
+- [Source/Core/Core.lua](Source/Core/Core.lua) – the `DelveCompanion` master table and small shared helpers (continent lookup, Loot Info and Weekly Stats frames, max tier).
 - [Source/Core/Logger.lua](Source/Core/Logger.lua) – logging utility.
 
 ### Services
@@ -70,7 +70,7 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 - [Source/Modules/ProgressTracker](Source/Modules/ProgressTracker) – lifecycle tracking for active Delves.
   - Monitors scenario state, completion events, respawn events, and exit transitions.
   - Drives the In-Delve widget.
-- [Source/Modules/WeeklyStats](Source/Modules/WeeklyStats) – history of completed Delves, built on the Progress Tracker events.
+- [Source/Modules/WeeklyStats](Source/Modules/WeeklyStats) – history of completed Delves, built on the Progress Tracker events, and its window ([UI](Source/Modules/WeeklyStats/UI)).
 - [Source/Modules/TooltipExtension](Source/Modules/TooltipExtension) – tooltip post-processing for game items and currencies.
 
 ### Utility components
@@ -161,11 +161,15 @@ Agent note: this is mostly a presentation/UX module and depends strongly on the 
 ### 6) Weekly Stats
 Location: [Source/Modules/WeeklyStats](Source/Modules/WeeklyStats)
 
-Records every completed Delve of every character. Only the logic: there is no UI yet.
+Records every completed Delve of every character, and lists them in a window.
 
 - `WeeklyStats.lua` – the run in progress: start, pause, resume, discard, complete. It is kept in the character save (`activeDelveRun`), so it survives a reload and a short logout. Leaving the Delve discards it. After a login it is resumed only if the player is still in the same Delve (map, instance ID, scenario stage; a Labyrinth is a chain of scenarios, so stages are compared only within the same one). The location is checked twice before discarding, because scenario data can arrive late.
 - `RunSnapshot.lua` – reads the current Delve from the game (tier, players inside, spec, companion and its curios). Returns `nil` for missing or secret data. Companions are party members for the game, so they are excluded with `UnitInPartyIsAI`.
-- `RunHistory.lua` – the only code that uses the `delveRuns` account save. A UI should read runs with `GetRuns(filter)`, `GetSummary(filter)` and `GetCharacters()`, and refresh on `Definitions.Events.WEEKLY_STATS.RUN_ADDED`.
+- `RunHistory.lua` – the only code that uses the `delveRuns` account save. The UI reads runs with `GetRuns(filter)`, `GetSummary(filter)` and `GetCharacters()`, and refreshes on `Definitions.Events.WEEKLY_STATS.RUN_ADDED`.
+- `UI/WeeklyStatsFrame` – the window, opened with `/delvecomp history`. Created on demand by `DelveCompanion:GetWeeklyStatsFrame()`. It lists runs of the current character by the expansion of the Delve. As in the Encounter Journal, "Current Season" means the current expansion. It never loads the journal or changes its selected tier. Its content is 90% of the size of the expansion backgrounds: keep the ratio when resizing.
+- `UI/WeeklyStatsRunRow` – a row of the list: one run.
+
+The window is work in progress: its texts are not in the Lockit yet, and it has no `UISkin` recipe.
 
 In the Labyrinth, a run also has `labyrinth`: the number of cleared chambers and whether the final boss is killed. Leaving early through Kinduru completes the run too, so these tell a full run apart. Every chamber is a scenario of its own, and `numStages` becomes 0 when it's cleared. Scenarios that are not chambers (choosing the path, the final boss, Treasure Room) are listed in `RunSnapshot.lua`.
 

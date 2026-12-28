@@ -1,0 +1,109 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.blizzard.com/wow/ui/ https://raw.githubusercontent.com/Gethe/wow-ui-source/live/Interface/AddOns/Blizzard_SharedXML/UI.xsd">
+    <Frame name="DelveCompanionWeeklyStatsCurioTemplate"
+        inherits="DelveCompanionCustomActionWidgetTemplate" hidden="true" virtual="true">
+        <Size x="24" y="24" />
+        <KeyValues>
+            <KeyValue key="iconSizeX" value="22" type="number" />
+            <KeyValue key="iconSizeY" value="22" type="number" />
+            <KeyValue key="displayLabel" value="false" type="boolean" />
+        </KeyValues>
+    </Frame>
+
+    <!-- The width is set by the list. Each element has a fixed place, so columns stay aligned if something is missing. -->
+    <Frame name="DelveCompanionWeeklyStatsRunRowTemplate"
+        mixin="DelveCompanion_WeeklyStatsRunRowMixin" virtual="true">
+        <Size x="679" y="36" />
+        <Layers>
+            <Layer level="BACKGROUND">
+                <!-- TODO: Placeholder, the same as in DelveCompanionDelveMapHeaderTemplate. -->
+                <Texture parentKey="Background"
+                    file="Interface\EncounterJournal\UI-EncounterJournalTextures" setAllPoints="true">
+                    <TexCoords left="0.02" right="0.635" top="0.58886719" bottom="0.61" />
+                </Texture>
+            </Layer>
+            <Layer level="ARTWORK">
+                <!-- Left side -->
+                <FontString parentKey="Date" inherits="GameFontHighlight" justifyH="LEFT"
+                    wordwrap="false">
+                    <Size x="70" y="20" />
+                    <Anchors>
+                        <Anchor point="LEFT" x="8" />
+                    </Anchors>
+                </FontString>
+                <Texture parentKey="BountifulIcon" atlas="delves-bountiful" useAtlasSize="false"
+                    hidden="true">
+                    <Size x="20" y="20" />
+                    <Anchors>
+                        <Anchor point="LEFT" x="80" />
+                    </Anchors>
+                </Texture>
+                <FontString parentKey="Tier" inherits="GameFontNormal" justifyH="CENTER"
+                    wordwrap="false">
+                    <Size x="34" y="20" />
+                    <Anchors>
+                        <Anchor point="LEFT" x="104" />
+                    </Anchors>
+                </FontString>
+
+                <!-- Right side -->
+                <Texture parentKey="CompanionRoleIcon" hidden="true">
+                    <Size x="18" y="18" />
+                    <Anchors>
+                        <Anchor point="RIGHT" x="-66" />
+                    </Anchors>
+                </Texture>
+                <Texture parentKey="SpecIcon" hidden="true">
+                    <Size x="22" y="22" />
+                    <Anchors>
+                        <Anchor point="RIGHT" x="-96" />
+                    </Anchors>
+                </Texture>
+                <FontString parentKey="Deaths" inherits="GameFontHighlight" justifyH="LEFT"
+                    wordwrap="false">
+                    <Size x="22" y="20" />
+                    <Anchors>
+                        <Anchor point="RIGHT" x="-126" />
+                    </Anchors>
+                </FontString>
+                <Texture parentKey="DeathsIcon" atlas="deathrecap-icon-tombstone"
+                    useAtlasSize="false">
+                    <Size x="12" y="16" />
+                    <Anchors>
+                        <Anchor point="RIGHT" relativeKey="$parent.Deaths" relativePoint="LEFT"
+                            x="-3" />
+                    </Anchors>
+                </Texture>
+                <FontString parentKey="Duration" inherits="GameFontHighlight" justifyH="RIGHT"
+                    wordwrap="false">
+                    <Size x="92" y="20" />
+                    <Anchors>
+                        <Anchor point="RIGHT" x="-172" />
+                    </Anchors>
+                </FontString>
+
+                <!-- Takes the rest of the width. -->
+                <FontString parentKey="Info" inherits="GameFontHighlight" justifyH="LEFT"
+                    justifyV="MIDDLE" wordwrap="true" maxLines="2">
+                    <Anchors>
+                        <Anchor point="TOPLEFT" x="146" y="-2" />
+                        <Anchor point="BOTTOMRIGHT" x="-268" y="2" />
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+        <Frames>
+            <Frame parentKey="CombatCurio" inherits="DelveCompanionWeeklyStatsCurioTemplate">
+                <Anchors>
+                    <Anchor point="RIGHT" x="-36" />
+                </Anchors>
+            </Frame>
+            <Frame parentKey="UtilityCurio" inherits="DelveCompanionWeeklyStatsCurioTemplate">
+                <Anchors>
+                    <Anchor point="RIGHT" x="-8" />
+                </Anchors>
+            </Frame>
+        </Frames>
+    </Frame>
+</Ui>

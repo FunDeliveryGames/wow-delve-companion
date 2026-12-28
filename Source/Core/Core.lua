@@ -1,5 +1,11 @@
 local addonName, AddonTbl = ...
 
+--#region Constants
+
+---@type string Global name, required by `UISpecialFrames`.
+local WEEKLY_STATS_FRAME_NAME = "DelveCompanionWeeklyStatsFrame"
+--#endregion
+
 --- Addon master-table containing references to all components.
 ---@class (exact) DelveCompanion
 ---@field Logger Logger
@@ -57,6 +63,23 @@ function DelveCompanion:GetLootInfoFrame()
     end
 
     return DelveCompanion.Variables.LootInfoFrame
+end
+
+--- Created on the first call.
+---@param self DelveCompanion
+---@return WeeklyStatsFrame
+function DelveCompanion:GetWeeklyStatsFrame()
+    if not DelveCompanion.Variables.WeeklyStatsFrame then
+        ---@type WeeklyStatsFrame
+        local weeklyStatsFrame = CreateFrame("Frame",
+            WEEKLY_STATS_FRAME_NAME, UIParent,
+            "DelveCompanionWeeklyStatsFrameTemplate")
+        table.insert(UISpecialFrames, WEEKLY_STATS_FRAME_NAME) -- Closed with Escape.
+
+        DelveCompanion.Variables.WeeklyStatsFrame = weeklyStatsFrame
+    end
+
+    return DelveCompanion.Variables.WeeklyStatsFrame
 end
 
 -- Helper function to get the highest Delve tier available.

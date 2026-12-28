@@ -1,0 +1,122 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.blizzard.com/wow/ui/ https://raw.githubusercontent.com/Gethe/wow-ui-source/live/Interface/AddOns/Blizzard_SharedXML/UI.xsd">
+    <!--
+    The content is 707x382: 90% of the expansion backgrounds (786x425), so they are not distorted.
+    DefaultPanelTemplate adds its title and borders: 6 on the left, 2 on the right, 21 at the top, 2 at the bottom.
+    -->
+    <Frame name="DelveCompanionWeeklyStatsFrameTemplate" inherits="DefaultPanelTemplate"
+        mixin="DelveCompanion_WeeklyStatsFrameMixin" enableMouse="true" movable="true"
+        dontSavePosition="true" clampedToScreen="true" toplevel="true" hidden="true"
+        virtual="true">
+        <Size x="715" y="405" />
+        <Anchors>
+            <Anchor point="CENTER" />
+        </Anchors>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture parentKey="Background">
+                    <Size x="707" y="382" />
+                    <Anchors>
+                        <Anchor point="TOPLEFT" x="6" y="-21" />
+                    </Anchors>
+                </Texture>
+            </Layer>
+        </Layers>
+        <Frames>
+            <Button parentKey="CloseButton" inherits="UIPanelCloseButtonDefaultAnchors" />
+
+            <!-- The title panel. The window is dragged by it. -->
+            <Button parentKey="DragBar" inherits="PanelDragBarTemplate">
+                <Size y="21" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" />
+                    <Anchor point="TOPRIGHT" x="-24" />
+                </Anchors>
+            </Button>
+
+            <Frame parentKey="Header">
+                <Size y="45" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" x="6" y="-21" />
+                    <Anchor point="TOPRIGHT" x="-2" y="-21" />
+                </Anchors>
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString parentKey="CharacterName" inherits="GameFontNormalMed2"
+                            justifyH="LEFT">
+                            <Anchors>
+                                <Anchor point="LEFT" x="10" />
+                            </Anchors>
+                        </FontString>
+                    </Layer>
+                </Layers>
+                <Frames>
+                    <DropdownButton parentKey="ExpansionDropdown"
+                        inherits="WowStyle1DropdownTemplate">
+                        <Size x="160" y="25" />
+                        <Anchors>
+                            <Anchor point="RIGHT" x="-6" />
+                        </Anchors>
+                    </DropdownButton>
+                </Frames>
+            </Frame>
+
+            <Frame parentKey="Footer">
+                <Size y="20" />
+                <Anchors>
+                    <Anchor point="BOTTOMLEFT" x="6" y="2" />
+                    <Anchor point="BOTTOMRIGHT" x="-2" y="2" />
+                </Anchors>
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString parentKey="Text" inherits="GameFontHighlightSmall">
+                            <Anchors>
+                                <Anchor point="CENTER" />
+                            </Anchors>
+                        </FontString>
+                    </Layer>
+                </Layers>
+            </Frame>
+
+            <Frame parentKey="RunsList" inherits="WowScrollBoxList">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeKey="$parent.Header"
+                        relativePoint="BOTTOMLEFT" x="6" />
+                    <Anchor point="BOTTOMRIGHT" relativeKey="$parent.Footer"
+                        relativePoint="TOPRIGHT" x="-22" />
+                </Anchors>
+            </Frame>
+            <EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeKey="$parent.RunsList"
+                        relativePoint="TOPRIGHT" x="7" y="-3" />
+                    <Anchor point="BOTTOMLEFT" relativeKey="$parent.RunsList"
+                        relativePoint="BOTTOMRIGHT" x="7" y="3" />
+                </Anchors>
+            </EventFrame>
+
+            <!-- Displayed instead of the list if there are no runs. -->
+            <Frame parentKey="EmptyState" hidden="true">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeKey="$parent.RunsList" />
+                    <Anchor point="BOTTOMRIGHT" relativeKey="$parent.RunsList" />
+                </Anchors>
+                <Layers>
+                    <Layer level="ARTWORK">
+                        <FontString parentKey="Text" inherits="GameFontHighlightLarge">
+                            <Anchors>
+                                <Anchor point="CENTER" />
+                            </Anchors>
+                        </FontString>
+                    </Layer>
+                </Layers>
+            </Frame>
+        </Frames>
+        <Scripts>
+            <OnLoad method="OnLoad" />
+            <OnShow method="OnShow" />
+            <OnHide method="OnHide" />
+        </Scripts>
+    </Frame>
+</Ui>
