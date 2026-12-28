@@ -9,6 +9,8 @@ local Logger = DelveCompanion.Logger
 local Config = DelveCompanion.Config
 ---@type Lockit
 local Lockit = DelveCompanion.Lockit
+---@type Expansions
+local Expansions = DelveCompanion.Expansions
 
 --#region Constants
 
@@ -48,24 +50,24 @@ function DelveCompanion_DelvesListFrameMixin:Refresh()
     DelveCompanion.DelvesData:EnsureFresh(DATA_MAX_AGE_SEC)
     self.isRefreshing = false
 
-    ---@type EJTierData
-    local tierData = GetEJTierData(EJ_GetCurrentTier())
+    local expansion = Expansions:FromTier(EJ_GetCurrentTier())
 
     do
-        local bgAtlasId = tierData.backgroundAtlas
-        self.Background:SetAtlas(bgAtlasId, true)
+        ---@type EJTierData
+        local tierData = GetEJTierData(Expansions:ToTier(expansion))
+        self.Background:SetAtlas(tierData.backgroundAtlas, true)
     end
 
-    self:ListDelves(tierData.expansionLevel)
+    self:ListDelves(expansion)
 
     self:UpdateKeysWidget()
-    self.DelveOBotWidget:SetShown(tContains(Config.DELVE_O_BOT_EXPANSIONS, tierData.expansionLevel))
+    self.DelveOBotWidget:SetShown(tContains(Config.DELVE_O_BOT_EXPANSIONS, expansion))
 
     do
         self.ModifiersContainer.Nemesis:SetFrameInfo(
             DelveCompanion.Definitions.CodeType.Spell,
             Config.AFFIX_NEMESIS_SPELL_CODE)
-        self.ModifiersContainer:SetShown(tierData.expansionLevel == LE_EXPANSION_LEVEL_CURRENT)
+        self.ModifiersContainer:SetShown(expansion == LE_EXPANSION_LEVEL_CURRENT)
     end
 end
 

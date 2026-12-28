@@ -21,6 +21,7 @@ local WEEKLY_STATS_FRAME_NAME = "DelveCompanionWeeklyStatsFrame"
 ---@field MinimapIcon DelveCompanionMinimapIcon
 ---@field GossipExtension GossipExtension
 ---@field UISkin UISkin
+---@field Expansions Expansions
 ---@field WaypointTracker DelveWaypointTracker
 ---@field PlayerChoiceExtension PlayerChoiceExtension
 ---@field TooltipExtension TooltipExtension

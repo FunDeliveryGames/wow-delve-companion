@@ -3,8 +3,8 @@ local _, AddonTbl = ...
 ---@type DelveCompanion
 local DelveCompanion = AddonTbl.DelveCompanion
 
----@type Config
-local Config = DelveCompanion.Config
+---@type Expansions
+local Expansions = DelveCompanion.Expansions
 
 --#region Constants
 
@@ -40,13 +40,6 @@ local LEVELS = {
 }
 --#endregion
 
---- Encounter Journal tiers are expansions starting from 1. "Current Season" is the last one, after the current expansion.
----@param tier number
----@return number expansion LE_EXPANSION.
-local function GetTierExpansion(tier)
-    return math.min(tier - 1, LE_EXPANSION_LEVEL_CURRENT)
-end
-
 ---@param character DelveRunsCharacterInfo
 ---@return string # Name in the color of the class, and realm.
 local function FormatCharacter(character)
@@ -65,25 +58,22 @@ end
 --- Created on demand: use [GetWeeklyStatsFrame](lua://DelveCompanion.GetWeeklyStatsFrame).
 ---@class (exact) WeeklyStatsFrame : WeeklyStatsFrameXml
 ---@field selectedCharacter string? Key of the character selected in the dropdown.
----@field selectedTier number Encounter Journal tier selected in the dropdown. Independent from the one selected in the journal.
+---@field selectedExpansion number LE_EXPANSION selected in the dropdown. Independent from the one selected in the Encounter Journal.
 DelveCompanion_WeeklyStatsFrameMixin = {}
 
 ---@param self WeeklyStatsFrame
 function DelveCompanion_WeeklyStatsFrameMixin:SetupExpansionDropdown()
-    local function IsSelected(tier)
-        return tier == self.selectedTier
+    local function IsSelected(expansion)
+        return expansion == self.selectedExpansion
     end
 
-    local function SetSelected(tier)
-        self.selectedTier = tier
+    local function SetSelected(expansion)
+        self.selectedExpansion = expansion
         self:Rebuild()
     end
 
     self.Header.ExpansionDropdown:SetupMenu(function(_, rootDescription)
-        for tier = Config.DELVES_MIN_EXPANSION + 1, EJ_GetNumTiers() - 1 do
-            local text = EJ_GetTierInfo(tier)
-            rootDescription:CreateRadio(text, IsSelected, SetSelected, tier)
-        end
+        Expansions:AddRadios(rootDescription, IsSelected, SetSelected)
     end)
 end
 
@@ -138,7 +128,7 @@ function DelveCompanion_WeeklyStatsFrameMixin:OnLoad()
     self.EmptyState.Text:SetText(EMPTY_TEXT)
 
     self.selectedCharacter = DelveCompanion.WeeklyStats.History:GetCurrentCharacter().key
-    self.selectedTier = EJ_GetNumTiers() - 1
+    self.selectedExpansion = Expansions:GetCurrent()
     self:SetupCharacterDropdown()
     self:SetupExpansionDropdown()
     self:SetupRunsList()
@@ -148,7 +138,7 @@ end
 ---@param self WeeklyStatsFrame
 ---@param openToday boolean? Expand today's date, if there is one. Its runs are still collapsed.
 function DelveCompanion_WeeklyStatsFrameMixin:Rebuild(openToday)
-    local expansion = GetTierExpansion(self.selectedTier)
+    local expansion = self.selectedExpansion
 
     local background = EXPANSION_BACKGROUNDS[expansion]
     if background then
@@ -179,9 +169,7 @@ end
 ---@param character string Key of the character.
 function DelveCompanion_WeeklyStatsFrameMixin:OnRunAdded(run, character)
     local record = DelveCompanion.DelvesData:Get(run.mapID)
-    if character ~= self.selectedCharacter
-        or not record or record.expansion ~= GetTierExpansion(self.selectedTier)
-    then
+    if character ~= self.selectedCharacter or not record or record.expansion ~= self.selectedExpansion then
         return
     end
 

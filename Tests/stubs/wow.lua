@@ -383,6 +383,12 @@ function HarnessMixin:CreateEnv()
     env.GetMaxLevelForExpansionLevel = function(expansion)
         return 70 + (expansion - 9) * 10
     end
+    env.GetServerExpansionLevel = function()
+        return world.serverExpansion or env.LE_EXPANSION_LEVEL_CURRENT
+    end
+    env.GetExpansionName = function(expansion)
+        return "Expansion " .. expansion
+    end
 
     -- Time.
     env.GetTime = function()

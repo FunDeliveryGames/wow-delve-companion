@@ -5,8 +5,8 @@ local DelveCompanion = AddonTbl.DelveCompanion
 
 ---@type Logger
 local Logger = DelveCompanion.Logger
----@type Config
-local Config = DelveCompanion.Config
+---@type Expansions
+local Expansions = DelveCompanion.Expansions
 
 --#region Constants
 
@@ -22,26 +22,24 @@ local INCOMPLETE_STORY_ICON = "|A:QuestLegendary:15:15|a"
 --#endregion
 
 ---@class (exact) DelvesList
----@field delvesMinTier number
 ---@field Frame DelvesListFrame
 ---@field TabButton Button
 ---@field InfoFrame DelvesInfoFrame
 local DelvesList = {}
 DelveCompanion.EJExtension.DelvesList = DelvesList
 
+--- "Current Season" is not listed. If it's selected on another tab, the current expansion is displayed as selected.
 ---@param self DelvesList
----@param SelectedCallback function
+---@param EncounterJournal Frame
+---@param SelectedCallback fun(expansion: number)
 function DelvesList:SetupExpansionDropdownForDelves(EncounterJournal, SelectedCallback)
-    local function IsSelected(tier)
-        return tier == EJ_GetCurrentTier()
+    local function IsSelected(expansion)
+        return expansion == Expansions:FromTier(EJ_GetCurrentTier())
     end
 
     EncounterJournal.instanceSelect.ExpansionDropdown:SetupMenu(function(dropdown, rootDescription)
         rootDescription:SetTag("MENU_EJ_EXPANSION")
-        for tier = self.delvesMinTier, EJ_GetNumTiers() do
-            local text = EJ_GetTierInfo(tier)
-            rootDescription:CreateRadio(text, IsSelected, SelectedCallback, tier)
-        end
+        Expansions:AddRadios(rootDescription, IsSelected, SelectedCallback)
     end)
 end
 
@@ -137,7 +135,6 @@ function DelvesList:Init(EncounterJournal)
     end
 
     do
-        self.delvesMinTier = GetEJTierDataTableID(Config.DELVES_MIN_EXPANSION)
         self:CreateDelvesListFrame(EncounterJournal)
     end
 

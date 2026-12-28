@@ -6,6 +6,8 @@ local DelveCompanion = AddonTbl.DelveCompanion
 local Logger = DelveCompanion.Logger
 ---@type Config
 local Config = DelveCompanion.Config
+---@type Expansions
+local Expansions = DelveCompanion.Expansions
 
 --#region Constants
 
@@ -47,23 +49,17 @@ local function HookTabRefresh()
     end
 end
 
-local function OnExpansionDropdownSelected(tier)
-    EJ_SelectTier(tier)
+---@param expansion number LE_EXPANSION.
+local function OnExpansionDropdownSelected(expansion)
+    EJ_SelectTier(Expansions:ToTier(expansion))
 
     local EncounterJournal = EncounterJournal
 
-    local tierData = GetEJTierData(tier)
     do
         -- JourneysFrame has an internal variable to control the current displayed expansion. It should be set to properly reflect expansion switch done on the Delves tab.
 
         if EncounterJournal.JourneysFrame then
-            -- If tier is greater than EJ_TIER_DATA, either we have "current season" selected, or an expansion is missing. Fall back on the current expansion.
-            -- EJ_TIER_DATA is a local table so ExpansionEnumToEJTierDataTableId is used instead.
-            if tier > #ExpansionEnumToEJTierDataTableId then
-                EncounterJournal.JourneysFrame.expansionFilter = LE_EXPANSION_LEVEL_CURRENT
-            else
-                EncounterJournal.JourneysFrame.expansionFilter = tierData.expansionLevel
-            end
+            EncounterJournal.JourneysFrame.expansionFilter = expansion
         end
     end
 
@@ -114,9 +110,10 @@ local function OnContentTabSet(id)
     EJ_HideNonInstancePanels()
     EncounterJournal_ShowGreatVaultButton()
 
-    -- If the Delves tab is opened with an earlier expansion selected, set the selected EJ Tier to the current expansion.
-    if EJ_GetCurrentTier() < DelvesList.delvesMinTier then
-        OnExpansionDropdownSelected(GetServerExpansionLevel() + 1)
+    -- If the Delves tab is opened with an expansion without Delves selected, switch to the current expansion.
+    -- "Current Season" is kept, so it's still selected on the other tabs.
+    if Expansions:FromTier(EJ_GetCurrentTier()) < Config.DELVES_MIN_EXPANSION then
+        OnExpansionDropdownSelected(Expansions:GetCurrent())
     end
     DelvesList:SetupExpansionDropdownForDelves(EncounterJournal, OnExpansionDropdownSelected)
     EncounterJournal_EnableExpansionDropdown(-40, -30, EncounterJournal)
