@@ -74,7 +74,6 @@ local function StartClient(game, isReload)
             for _, event in ipairs(events) do frame:UnregisterEvent(event) end
         end
     }
-    env.hooksecurefunc = function() end
     env.GetInstanceInfo = function()
         return game.instanceName or "", "scenario", 208, "Delves", 5, 0, false, 1, 1, nil, false, game.serverID
     end
@@ -150,7 +149,7 @@ local function StartClient(game, isReload)
     local addon = h:LoadAddon()
     h:LoadTiming("DelveCompanion", h.addonTable)
     h:LoadSettings()
-    h:LoadFile("Source/Modules/ProgressTracker/ProgressTracker.lua", "DelveCompanion", h.addonTable)
+    h:LoadFile("Source/Services/ProgressTracker/ProgressTracker.lua", "DelveCompanion", h.addonTable)
     for _, file in ipairs({ "WeeklyStats", "RunSnapshot", "RunHistory" }) do
         h:LoadFile("Source/Modules/WeeklyStats/" .. file .. ".lua", "DelveCompanion", h.addonTable)
     end
@@ -161,8 +160,8 @@ local function StartClient(game, isReload)
         h.added[#h.added + 1] = { run = run, character = character }
     end)
 
-    addon.ProgressTracker:Init()
     addon.DelvesData:Init()
+    addon.ProgressTracker:Init()
     h.stats:Init()
     h:FireEvent("PLAYER_ENTERING_WORLD", not isReload, isReload == true)
 

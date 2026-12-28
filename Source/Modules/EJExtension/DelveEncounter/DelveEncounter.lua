@@ -137,7 +137,7 @@ function DelveEncounter:HideAll()
     self.BountifulFrame:Hide()
     self.ConsumablesFrame:Hide()
     self.GildedStashFrame:Hide()
-    DelveCompanion:GetLootInfoFrame():Hide()
+    DelveCompanion.LootInfo:Hide()
 end
 
 --- Add a button to open Delves' Loot info.
@@ -161,15 +161,11 @@ function DelveEncounter:CreateLootInfoButton(parent)
         end
 
         securecall(GameTooltip.Hide, GameTooltip)
-        local lootFrame = DelveCompanion:GetLootInfoFrame()
-        lootFrame:ClearAllPoints()
-        lootFrame:SetPoint("BOTTOMLEFT", EncounterJournal, "BOTTOMRIGHT", -5, 0)
-
-        ToggleFrame(lootFrame)
+        DelveCompanion.LootInfo:Toggle("BOTTOMLEFT", EncounterJournal, "BOTTOMRIGHT", -5, 0)
     end)
 
     button:HookScript("OnEnter", function()
-        if DelveCompanion:GetLootInfoFrame():IsShown() then
+        if DelveCompanion.LootInfo:IsShown() then
             return
         end
 

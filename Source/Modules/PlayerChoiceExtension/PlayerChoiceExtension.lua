@@ -33,7 +33,7 @@ local isSetupDone = false
 local function PlayerChoiceFrame_OnShow()
     -- Logger:Log("[PlayerChoiceExtension] PlayerChoiceFrame OnShow hook...")
 
-    if not ProgressTracker.isDelveInProgress then
+    if not ProgressTracker:IsInDelve() then
         return
     end
 

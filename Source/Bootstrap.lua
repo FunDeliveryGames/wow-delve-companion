@@ -56,12 +56,13 @@ local function OnPlayerLogin()
     DelveCompanion.Variables.maxLevelReached =
         UnitLevel("player") == GetMaxLevelForExpansionLevel(Config.DELVES_MIN_EXPANSION)
 
+    -- Services go first. Strict order: ProgressTracker looks for the current map in DelvesData.
+    DelveCompanion.DelvesData:Init()
     DelveCompanion.ProgressTracker:Init()
+
     DelveCompanion.InDelveWidget:Init()
     DelveCompanion.GossipExtension:Init()
     DelveCompanion.PlayerChoiceExtension:Init()
-
-    DelveCompanion.DelvesData:Init()
     DelveCompanion.WeeklyStats:Init()
     DelveCompanion.TooltipExtension:Init()
 

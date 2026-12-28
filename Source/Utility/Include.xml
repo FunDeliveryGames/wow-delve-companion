@@ -5,6 +5,7 @@
 
 	<Include file="LootInfo\LootInfoFrame.xml" />
 	<Script file="LootInfo\LootInfoFrame.lua" />
+	<Script file="LootInfo\LootInfo.lua" />
 
 	<Include file="CustomActionWidget.xml" />
 	<Script file="CustomActionWidget.lua" />

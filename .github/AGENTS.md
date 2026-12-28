@@ -14,24 +14,37 @@ The addon is organized around a central master table, `AddonTbl.DelveCompanion`,
 
 - `Logger` – lightweight logging helper.
 - `Config` – static config, game IDs, Delve definitions, and saved-data defaults.
-- `Variables` – runtime flags such as optional dependency availability, and frame references.
+- `Variables` – runtime flags such as optional dependency availability.
 - `Definitions` – enums, event names, and shared constants.
 - `DelvesData` – service that owns all Delves runtime data (see "Data model notes").
+- `ProgressTracker` – service that tracks the Delve the player is in.
 - `AddonSettings` – the only access to saved variables (`Get`/`Set`/`ResetToDefault`), and the addon's Options pages.
 - `EJExtension` – integration with the Encounter Journal / Adventure Guide UI.
-- `ProgressTracker` – scenario-based Delve lifecycle tracking.
 - `InDelveWidget` – temporary frame shown during Delves.
 - `WeeklyStats` – records completed Delves of every character and lists them in a window.
-- `GossipExtension` – auto-enter and Delves gossip enhancements.
+- `GossipExtension` – auto-enter, auto-exit and Delves gossip enhancements.
+- `Launcher` – actions shared by the addon compartment, the minimap icon and the slash command.
+- `LootInfo` – the Loot Info window (`Toggle`, `Hide`, `IsShown`).
 - `MinimapIcon` – optional minimap access point.
 - `UISkin` – restyles addon frames to match a supported UI suite (ElvUI, EllesmereUI).
 
 Bootstrapping happens in two phases via `Source/Bootstrap.lua`:
 
 1. `ADDON_LOADED` – initialize saved variables, optional dependencies, `UISkin`, and preload UI frames.
-2. `PLAYER_LOGIN` – initialize settings, minimap icon, progress tracker, in-delve widget, gossip extension, `DelvesData`, `WeeklyStats`, and tooltips. `EJExtension` initializes once `Blizzard_EncounterJournal` is loaded (deferred at the end of this phase).
+2. `PLAYER_LOGIN` – initialize settings and minimap icon, then services (`DelvesData`, then `ProgressTracker`, which looks for the current map in it), then modules. `EJExtension` initializes once `Blizzard_EncounterJournal` is loaded (deferred at the end of this phase).
 
-Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Modules`. Services never reference modules or frames.
+Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Modules`. Services never reference utilities, settings, modules or UI frames.
+
+### Communication between components
+
+- **Modules never use each other.** They use services, utilities and settings. If two modules need the same state, it belongs to a service.
+- **Events announce changes.** They are listed in `Definitions.Events` and triggered through `EventRegistry` by the owner of the state only.
+- **Methods answer questions about the current state** (`ProgressTracker:IsInDelve()`). Never read or write fields of another component.
+- **A feature lives in one module**, including its hooks and controls. For example, `GossipExtension` owns auto-exit: the checkbox and the popup hook.
+- **Globals are only for the game**: functions named in the TOC, mixins and templates used in XML. Addon code never calls the TOC functions.
+- `Bootstrap.lua` and `SlashCmd.lua` are entry points, so they may use modules.
+
+`Tests/spec/Boundaries_spec.lua` checks the references between components in every file the TOC loads.
 
 ---
 
@@ -49,11 +62,12 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 
 ### Core bootstrap and shared infrastructure
 - [Source/Bootstrap.lua](Source/Bootstrap.lua) – addon startup, dependency detection, and initialization sequence.
-- [Source/Core/Core.lua](Source/Core/Core.lua) – the `DelveCompanion` master table and small shared helpers (continent lookup, Loot Info and Weekly Stats frames, max tier).
+- [Source/Core/Core.lua](Source/Core/Core.lua) – the `DelveCompanion` master table and small shared helpers (continent lookup, max tier).
 - [Source/Core/Logger.lua](Source/Core/Logger.lua) – logging utility.
 
 ### Services
 - [Source/Services/DelvesData](Source/Services/DelvesData) – owner of all Delves runtime data: records, indexes, providers, refresh scheduling, `UPDATED` event.
+- [Source/Services/ProgressTracker](Source/Services/ProgressTracker) – lifecycle tracking for active Delves: scenario state, completion, respawn and exit.
 - [Libs/LibResetTracker-1.0](Libs/LibResetTracker-1.0) – first-party, addon-independent library that fires daily/weekly reset callbacks (see its README).
 
 ### Tests
@@ -66,19 +80,18 @@ Layering rule: `Libs` → `Data` → `Services` → `Utility`/`Settings` → `Mo
 - [Source/Modules/EJExtension/DelveEncounter](Source/Modules/EJExtension/DelveEncounter) – enhancements for the built-in Delve Encounter window.
   - Exp bar, companion config panel, bountiful/consumables/gilded stash frame hooks, and loot-info controls.
 - [Source/Modules/GossipExtension](Source/Modules/GossipExtension) – Delves gossip integration.
-  - Detects Delves difficulty picker / tiered entrance UI, displays story status, and offers auto-enter automation.
-- [Source/Modules/ProgressTracker](Source/Modules/ProgressTracker) – lifecycle tracking for active Delves.
-  - Monitors scenario state, completion events, respawn events, and exit transitions.
-  - Drives the In-Delve widget.
+  - Detects Delves difficulty picker / tiered entrance UI, displays story status, and offers auto-enter and auto-exit automation.
+- [Source/Modules/InDelveWidget](Source/Modules/InDelveWidget) – the widget shown during Delves, driven by the Progress Tracker events.
 - [Source/Modules/WeeklyStats](Source/Modules/WeeklyStats) – history of completed Delves, built on the Progress Tracker events, and its window ([UI](Source/Modules/WeeklyStats/UI)).
 - [Source/Modules/TooltipExtension](Source/Modules/TooltipExtension) – tooltip post-processing for game items and currencies.
 
 ### Utility components
 - [Source/Utility/CustomActionWidget.lua](Source/Utility/CustomActionWidget.lua) – Delve Companion's template and mixin of the shared `ActionWidget`: icons of items, currencies, spells, achievements and toys, with optional click behavior.
 - [Source/Utility/WaypointTracker.lua](Source/Utility/WaypointTracker.lua) – waypoints to the Delves on top of the shared `WaypointTracker`, and the Delve tooltip.
+- [Source/Utility/AddonCompartment.lua](Source/Utility/AddonCompartment.lua) – `Launcher`, and the global functions required by the TOC.
 - [Source/Utility/MinimapIcon.lua](Source/Utility/MinimapIcon.lua) – optional minimap entry point.
 - [Source/Utility/SlashCmd.lua](Source/Utility/SlashCmd.lua) – slash command handling.
-- [Source/Utility/LootInfo](Source/Utility/LootInfo) – reusable loot info frame shown from multiple UI surfaces.
+- [Source/Utility/LootInfo](Source/Utility/LootInfo) – the Loot Info window shown from multiple UI surfaces. `LootInfo.lua` creates and opens it, `LootInfoFrame.lua` is its content.
 - [Source/Utility/DelveOBotWidget.lua](Source/Utility/DelveOBotWidget.lua) – separate helper/widget component.
 
 ### Settings and localization
@@ -131,28 +144,29 @@ This module watches Delves-related gossip UI (`PLAYER_INTERACTION_MANAGER_FRAME_
 - identifying whether the current interaction is a Delve entrance;
 - showing story status in the gossip flow when enabled;
 - adding a loot-info button and auto-enter controls to the Delves UI;
-- allowing the player to enable/disable delayed auto-enter and cancel it while the countdown runs.
+- allowing the player to enable/disable delayed auto-enter and cancel it while the countdown runs;
+- leaving a completed Delve automatically when the game offers it (a `StaticPopup_Show` hook).
 
 Agent note: this module is tightly coupled with Blizzard’s Delves difficulty picker frame.
 
 ### 4) Progress Tracker
-Location: [Source/Modules/ProgressTracker/ProgressTracker.lua](Source/Modules/ProgressTracker/ProgressTracker.lua)
+Location: [Source/Services/ProgressTracker/ProgressTracker.lua](Source/Services/ProgressTracker/ProgressTracker.lua)
 
-This module tracks the lifecycle of a Delve session by reacting to scenario and zone events. It determines when:
+This service tracks the lifecycle of a Delve session by reacting to scenario and zone events. It determines when:
 
 - a Delve starts;
 - the Delve is completed;
 - a Delve is exited;
 - a respawn is activated.
 
-The tracked state is broadcast through `Definitions.Events.PROGRESS_TRACKER` so other components can react. Events are processed with a delay, so `DELVE_IN_PROGRESS` and `DELVE_COMPLETED` carry the server time of the original event. `DELVE_COMPLETED` fires once per Delve, always before `DELVE_EXITED`.
+The tracked state is broadcast through `Definitions.Events.PROGRESS_TRACKER` so other components can react. Events are processed with a delay, so `DELVE_IN_PROGRESS` and `DELVE_COMPLETED` carry the server time of the original event. `DELVE_COMPLETED` fires once per Delve, always before `DELVE_EXITED`. Read the current state with `IsInDelve()`, `IsCompleted()`, `GetStartedAt()` and `GetCompletedAt()`: the fields are private.
 
 Some Labyrinth chambers don't have the Delve scenario type in the game data. They are recognized by ID (`UNTYPED_LABYRINTH_SCENARIOS`) or by the Labyrinth map. The log says `not a Delve, scenario …` for anything not recognized.
 
 Agent note: if you need to add or change behavior tied to “in Delve” state, start here.
 
 ### 5) In-Delve Widget
-Location: [Source/Modules/ProgressTracker/InDelveWidget](Source/Modules/ProgressTracker/InDelveWidget)
+Location: [Source/Modules/InDelveWidget](Source/Modules/InDelveWidget)
 
 The In-Delve Widget is a separate UI frame shown while the player is inside a Delve. It is driven by the Progress Tracker and can be configured to appear on the left, right, or in a custom position. Its purpose is to present extra information or quick actions during the Delve session.
 
@@ -166,7 +180,7 @@ Records every completed Delve of every character, and lists them in a window.
 - `WeeklyStats.lua` – the run in progress: start, pause, resume, discard, complete. It is kept in the character save (`activeDelveRun`), so it survives a reload and a short logout. Leaving the Delve discards it. After a login it is resumed only if the player is still in the same Delve (map, instance ID, scenario stage; a Labyrinth is a chain of scenarios, so stages are compared only within the same one). The location is checked twice before discarding, because scenario data can arrive late.
 - `RunSnapshot.lua` – reads the current Delve from the game (tier, players inside, spec, companion and its curios). Returns `nil` for missing or secret data. Companions are party members for the game, so they are excluded with `UnitInPartyIsAI`.
 - `RunHistory.lua` – the only code that uses the `delveRuns` account save. The UI reads runs with `GetRuns(filter)`, `GetRunsByDate(filter)` (grouped by local calendar day, newest first), `GetSummary(filter)`, `GetCharacters()` (saved ones) and `GetCurrentCharacter()` (available without runs), and updates on `Definitions.Events.WEEKLY_STATS.RUN_ADDED`.
-- `UI/WeeklyStatsFrame` – the window, opened with `/delvecomp history`. Created on demand by `DelveCompanion:GetWeeklyStatsFrame()`. It lists runs of the selected character by the expansion of the Delve, as a tree: date → run → details. As in the Encounter Journal, "Current Season" means the current expansion. It never loads the journal or changes its selected tier. Its content is 90% of the size of the expansion backgrounds: keep the ratio when resizing.
+- `UI/WeeklyStatsFrame` – the window, opened with `/delvecomp history`. Created on demand by `WeeklyStats:ToggleWindow()`. It lists runs of the selected character by the expansion of the Delve, as a tree: date → run → details. As in the Encounter Journal, "Current Season" means the current expansion. It never loads the journal or changes its selected tier. Its content is 90% of the size of the expansion backgrounds: keep the ratio when resizing.
   - The expanded state is kept in the nodes of Blizzard's `TreeDataProvider`, never in the rows, which are reused. So the list is built only on the first show (today's date is expanded) and when the character or expansion is switched (everything is collapsed). A new run is inserted into the existing tree, even while the window is hidden.
   - `LEVELS` in `WeeklyStatsFrame.lua` maps the depth of a node to its template and height.
 - `UI/WeeklyStatsExpandableRow` – the base of dates and runs: a panel with `+`/`-` that looks like the abilities in the Encounter Journal. Its art is declared here, because the journal's own templates don't exist until the journal is loaded.
@@ -262,7 +276,7 @@ All Delves runtime data is owned by the `DelvesData` service ([Source/Services/D
 - Delves data comes from `DelvesData` only. Don't cache Delve state in modules or write fields on `DelveRecord`s; add a provider instead.
 - `Libs/LibResetTracker-1.0` must stay independent from the addon (no `DelveCompanion` references), so it can be reused in other addons.
 - A test enforces that the shared `UISkin` stays independent from the addon. Inject addon-specific values through `UISkin:Init`; put addon frames' styling in `Recipes.lua`.
-- Run `lua Tests/run.lua` after changing services, settings, the libraries, the shared `wow-utility` components, `ProgressTracker`, `WeeklyStats`, `GossipExtension` or `TooltipExtension`.
+- Run `lua Tests/run.lua` after adding or moving files, or changing services, settings, the libraries, the shared `wow-utility` components, `ProgressTracker`, `WeeklyStats`, `GossipExtension` or `TooltipExtension`.
 
 ---
 
@@ -273,5 +287,5 @@ If you are trying to understand or change behavior, the best entry points are:
 1. [Source/Bootstrap.lua](Source/Bootstrap.lua) – startup and initialization order.
 2. [Source/Modules/EJExtension/EJExtension.lua](Source/Modules/EJExtension/EJExtension.lua) – how the addon integrates with the Encounter Journal.
 3. [Source/Modules/GossipExtension/GossipExtension.lua](Source/Modules/GossipExtension/GossipExtension.lua) – Delves gossip and auto-entry behavior.
-4. [Source/Modules/ProgressTracker/ProgressTracker.lua](Source/Modules/ProgressTracker/ProgressTracker.lua) – state changes during a Delve run.
+4. [Source/Services/ProgressTracker/ProgressTracker.lua](Source/Services/ProgressTracker/ProgressTracker.lua) – state changes during a Delve run.
 5. [Data/Config.lua](Data/Config.lua) – canonical Delve definitions and feature flags.

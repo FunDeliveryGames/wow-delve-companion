@@ -159,6 +159,9 @@ The changelog shows what this has cost: "MoneyFrame taint" (2026.04.2), "secret 
 **Direction:** one `BlizzardBridge` module that owns every hook, write and internal call. It would check that each Blizzard function or frame field exists before using it, and it's the one place to update after a patch. Prefer addon-owned frames anchored to Blizzard frames over writing Blizzard fields.
 
 ### A7. Module boundaries and communication are inconsistent
+
+> **Status (2026-12-28): addressed.** Modules no longer use each other: they use services, utilities and settings. The rules are in [AGENTS.md](../.github/AGENTS.md) ("Communication between components"), and [Boundaries_spec.lua](../Tests/spec/Boundaries_spec.lua) checks them. `ProgressTracker` is now a service with private fields and getters, and `InDelveWidget` is a separate module. Auto-exit belongs to GossipExtension. MinimapIcon and SlashCmd use `Launcher` instead of the TOC globals. The Loot Info and Weekly Stats windows are created by their owners, not by `Core.lua`. `DelvesData` is initialized before `ProgressTracker`, which fixes the detection of a Labyrinth chamber recognized only by its map after a reload. Correction: the 10-second flag mentioned below belongs to auto-enter, not auto-exit, and stays in GossipExtension. Left as they are on purpose: DelveEncounter panels reading from their parent (A4), the `StaticPopup_Show` hook itself (A6), and the debug commands in `SlashCmd.lua`, which still read `WeeklyStats.runningSince`. The findings below describe the code before these changes; line links point to the old code.
+
 Four communication mechanisms are mixed, with no rule for which to use when:
 1. **EventRegistry custom events:** `SETTING_CHANGE`, `PROGRESS_TRACKER.*`.
 2. **Direct reads of another module's state:**

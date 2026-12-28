@@ -9,7 +9,8 @@ local OTHER_TOAST = "|Hspell:1|h"
 
 --- Load the tracker.
 ---@param scenarioType number? Scenario the player is in on login.
-local function Start(scenarioType)
+---@param Prepare fun(h: TestHarness, addon: table)? Called right before the initialization.
+local function Start(scenarioType, Prepare)
     local h = Harness.New()
     local env = h.env
     h.scenarioType = scenarioType
@@ -37,11 +38,10 @@ local function Start(scenarioType)
             end
         end
     }
-    env.hooksecurefunc = function() end
 
     local addon = h:LoadAddon()
     h:LoadTiming("DelveCompanion", h.addonTable)
-    h:LoadFile("Source/Modules/ProgressTracker/ProgressTracker.lua", "DelveCompanion", h.addonTable)
+    h:LoadFile("Source/Services/ProgressTracker/ProgressTracker.lua", "DelveCompanion", h.addonTable)
 
     h.fired = {}
     for name, event in pairs(addon.Definitions.Events.PROGRESS_TRACKER) do
@@ -50,6 +50,9 @@ local function Start(scenarioType)
         end)
     end
 
+    if Prepare then
+        Prepare(h, addon)
+    end
     addon.ProgressTracker:Init()
     return h, addon.ProgressTracker
 end
@@ -75,7 +78,7 @@ Case("Labyrinth chambers without the Delve type are a Delve", function()
     h:FireEvent("ZONE_CHANGED_NEW_AREA")
     h:FireEvent("SCENARIO_UPDATE", true)
     h:Advance(5)
-    T.True(tracker.isDelveInProgress)
+    T.True(tracker:IsInDelve())
     T.ListEquals(h.fired, { "DELVE_IN_PROGRESS" }, "not exited")
 
     -- A new chamber, on both maps of the Labyrinth.
@@ -86,21 +89,32 @@ Case("Labyrinth chambers without the Delve type are a Delve", function()
     for _, mapID in ipairs({ 2647, 2648 }) do
         h.env.C_Map.GetBestMapForUnit = function() return mapID end
         tracker:UpdateDelveStatus()
-        T.True(tracker.isDelveInProgress, "map " .. mapID)
+        T.True(tracker:IsInDelve(), "map " .. mapID)
     end
 
     h.env.C_Map.GetBestMapForUnit = function() return 2269 end
     tracker:UpdateDelveStatus()
-    T.False(tracker.isDelveInProgress, "the map of another Delve")
+    T.False(tracker:IsInDelve(), "the map of another Delve")
 
     h.env.C_Map.GetBestMapForUnit = function() return nil end
     tracker:UpdateDelveStatus()
-    T.False(tracker.isDelveInProgress, "another scenario")
+    T.False(tracker:IsInDelve(), "another scenario")
 
     h.scenarioType, h.textureKit = DELVE, "ritual"
     h.env.C_Map.GetBestMapForUnit = function() return 2647 end
     tracker:UpdateDelveStatus()
-    T.False(tracker.isDelveInProgress, "Ritual Site")
+    T.False(tracker:IsInDelve(), "Ritual Site")
+end)
+
+Case("a chamber recognized only by the map is a Delve right after a reload", function()
+    local _, tracker = Start(0, function(h, addon)
+        h.scenarioID = 99999
+        h.world.mapFallback = true
+        h.env.C_Map.GetBestMapForUnit = function() return 2647 end
+        addon.DelvesData:Init() -- Same order as in Bootstrap.
+    end)
+    T.True(tracker:IsInDelve())
+    T.NotNil(tracker:GetStartedAt())
 end)
 
 Case("a burst of criteria updates uses one timer and completes the Delve once", function()
@@ -190,8 +204,8 @@ Case("completion right before leaving is announced before the exit", function()
     h:FireEvent("SCENARIO_CRITERIA_UPDATE", 1) -- Postpones the event above, so the exit is processed first.
     h:Advance(5)
     T.ListEquals(h.fired, { "DELVE_COMPLETED", "DELVE_EXITED" })
-    T.Nil(tracker.completedAt)
-    T.Nil(tracker.startedAt)
+    T.Nil(tracker:GetCompletedAt())
+    T.Nil(tracker:GetStartedAt())
 end)
 
 Case("the next Delve is announced again", function()

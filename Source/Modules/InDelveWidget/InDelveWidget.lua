@@ -88,7 +88,7 @@ function InDelveWidget:Init()
         end
     end
 
-    if DelveCompanion.ProgressTracker.isDelveInProgress then
+    if DelveCompanion.ProgressTracker:IsInDelve() then
         -- Logger:Log("[InDelveWidget] Already in Delve. Forced setup.")
         self:Refresh(true)
     end
@@ -106,7 +106,7 @@ end
 function InDelveWidget:Refresh(isForced)
     -- Logger:Log("[InDelveWidget] Refresh...")
 
-    local isInDelve = DelveCompanion.ProgressTracker.isDelveInProgress
+    local isInDelve = DelveCompanion.ProgressTracker:IsInDelve()
     local isPreview = IsAddOnOptionsShown()
 
     if not DelveCompanion.AddonSettings:Get(ENABLED_SAVE_KEY) or not (isInDelve or isPreview) then
@@ -132,7 +132,7 @@ end
 ---@param isForced boolean
 function InDelveWidget:SetupWidget(isForced)
     local isStillEnabled = DelveCompanion.AddonSettings:Get(ENABLED_SAVE_KEY)
-    local isStillVisible = DelveCompanion.ProgressTracker.isDelveInProgress or IsAddOnOptionsShown()
+    local isStillVisible = DelveCompanion.ProgressTracker:IsInDelve() or IsAddOnOptionsShown()
     if not isStillEnabled or not isStillVisible then
         self:HideWidget()
         return

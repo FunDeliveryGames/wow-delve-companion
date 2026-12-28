@@ -48,6 +48,9 @@ local EVENT_PROCESSING_DELAY_SEC = 0.25
 local AUTO_ENTER_COUNTDOWN_TICK_SEC = 1
 ---@type number No auto enter for this long after leaving a Delve.
 local EXIT_COOLDOWN_SEC = 10
+
+---@type number `data` of the StaticPopup which offers to leave the completed Delve.
+local EXIT_DELVE_STATIC_POPUP_ID = 424700
 --#endregion
 
 ---@class (exact) GossipExtension
@@ -114,6 +117,15 @@ function GossipExtension:Init()
         EventRegistry:RegisterCallback(DelveCompanion.Definitions.Events.PROGRESS_TRACKER.DELVE_EXITED,
             OnDelveExited, self)
     end
+
+    --- Auto exit Delves when the popup is shown.
+    ---@param which string The name of the StaticPopup being shown.
+    ---@param data number ID of the shown StaticPopup.
+    hooksecurefunc("StaticPopup_Show", function(which, text_arg1, text_arg2, data)
+        if data == EXIT_DELVE_STATIC_POPUP_ID and DelveCompanion.AddonSettings:Get(AUTO_EXIT_SAVE_KEY) then
+            C_PartyInfo.DelveTeleportOut()
+        end
+    end)
 end
 
 ---@param self GossipExtension
@@ -185,7 +197,7 @@ function GossipExtension:ProcessEvent(eventName, interactionType, ...)
                 end
 
                 local canEnter = not isNemesis
-                    and not DelveCompanion.ProgressTracker.isDelveInProgress
+                    and not DelveCompanion.ProgressTracker:IsInDelve()
                     and not self.exitCooldown:IsActive()
                     and self:CanAutoEnter(tier, isBountiful)
 
@@ -228,7 +240,7 @@ function GossipExtension:OnDiffPickerHidden()
     self.autoEnterCancelled = false
 
     self.LootInfoButton:Hide()
-    DelveCompanion:GetLootInfoFrame():Hide()
+    DelveCompanion.LootInfo:Hide()
     self.CancelAutoEnterButton:Hide()
     self.AutoEnterCheckbox:Hide()
     self.AutoExitCheckbox:Hide()
@@ -538,18 +550,11 @@ function GossipExtension:CreateLootInfoButton()
         end
 
         securecall(GameTooltip.Hide, GameTooltip)
-        local lootFrame = DelveCompanion:GetLootInfoFrame()
-        lootFrame:ClearAllPoints()
-        lootFrame:SetPoint("TOPLEFT", pickerFrame, "TOPRIGHT", 3, 5)
-
-        local pickerRight, lootLeft = pickerFrame:GetRight(), lootFrame:GetLeft()
-        lootFrame.frameOverlap = pickerRight - lootLeft
-
-        ToggleFrame(lootFrame)
+        DelveCompanion.LootInfo:Toggle("TOPLEFT", pickerFrame, "TOPRIGHT", 3, 5, true)
     end)
 
     button:HookScript("OnEnter", function()
-        if DelveCompanion:GetLootInfoFrame():IsShown() then
+        if DelveCompanion.LootInfo:IsShown() then
             return
         end
 

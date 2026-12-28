@@ -8,10 +8,17 @@ local Lockit = DelveCompanion.Lockit
 ---@type Definitions
 local Definitions = DelveCompanion.Definitions
 
---#region Addon Compartment
+--#region Launcher
 
+--- Actions behind all entry points of the addon: the addon compartment, the minimap icon and the slash command.
+---@class (exact) Launcher
+local Launcher = {}
+DelveCompanion.Launcher = Launcher
+
+--- Fill the tooltip with the description of clicks.
+---@param self Launcher
 ---@param tooltip GameTooltip
-function DelveCompanion_CompartmentSetTooltipContent(tooltip)
+function Launcher:SetTooltip(tooltip)
     GameTooltip_SetTitle(tooltip, Lockit.UI_ADDON_NAME, nil, true)
     GameTooltip_AddBlankLineToTooltip(tooltip)
 
@@ -23,7 +30,13 @@ function DelveCompanion_CompartmentSetTooltipContent(tooltip)
     end
 end
 
-function DelveCompanion_CompartmentOpenDelvesInfo()
+--- Open the Journey of the current Delves season. Does nothing in combat.
+---@param self Launcher
+function Launcher:OpenDelvesInfo()
+    if InCombatLockdown() then
+        return
+    end
+
     local name = Definitions.DependencyAddonName.encounterJournal
     if not C_AddOns.IsAddOnLoaded(name) then
         C_AddOns.LoadAddOn(name)
@@ -33,6 +46,25 @@ function DelveCompanion_CompartmentOpenDelvesInfo()
     EncounterJournal_OpenToJourney(id)
 end
 
+--- Left click opens Delves info, right click opens the settings. Does nothing in combat.
+---@param self Launcher
+---@param buttonName string
+function Launcher:OnClick(buttonName)
+    if InCombatLockdown() then
+        return
+    end
+
+    if buttonName == Definitions.ButtonAlias.leftClick then
+        self:OpenDelvesInfo()
+    elseif buttonName == Definitions.ButtonAlias.rightClick then
+        DelveCompanion.AddonSettings:Open()
+    end
+end
+--#endregion
+
+--#region Addon Compartment
+-- Globals are required by the `TOC` file. Don't call them from the addon: use Launcher.
+
 --- Used in `TOC` file for [AddonCompartmentFuncOnEnter](https://warcraft.wiki.gg/wiki/TOC_format#AddonCompartmentFuncOnEnter).
 ---@param addonName string
 ---@param menuButtonFrame table
@@ -41,7 +73,7 @@ function DelveCompanion_CompartmentOnEnter(addonName, menuButtonFrame)
 
     tooltip:SetOwner(menuButtonFrame, "ANCHOR_NONE")
     tooltip:SetPoint("TOPRIGHT", menuButtonFrame, "TOPLEFT")
-    DelveCompanion_CompartmentSetTooltipContent(tooltip)
+    Launcher:SetTooltip(tooltip)
 
     tooltip:Show()
 end
@@ -57,15 +89,7 @@ end
 ---@param addonName string
 ---@param buttonName string
 function DelveCompanion_CompartmentOnClick(addonName, buttonName)
-    if InCombatLockdown() then
-        return
-    end
-
-    if buttonName == Definitions.ButtonAlias.leftClick then
-        DelveCompanion_CompartmentOpenDelvesInfo()
-    elseif buttonName == Definitions.ButtonAlias.rightClick then
-        DelveCompanion.AddonSettings:Open()
-    end
+    Launcher:OnClick(buttonName)
 end
 
 --#endregion

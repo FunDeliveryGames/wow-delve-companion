@@ -52,6 +52,7 @@ local LABYRINTH_EVENTS = {
 ---@field enteredWorldAt number? Server time of the last loading screen.
 ---@field isLoginCheck boolean Whether the location hasn't been checked since the login or reload.
 ---@field isReloading boolean Whether the last loading screen was a UI reload.
+---@field ToggleWindow fun(self: WeeklyStats)
 local WeeklyStats = {}
 DelveCompanion.WeeklyStats = WeeklyStats
 
@@ -98,7 +99,7 @@ end
 ---@param record DelveRecord
 function WeeklyStats:Start(record)
     local stage, scenarioID = self.Snapshot:GetStage()
-    local startedAt = DelveCompanion.ProgressTracker.startedAt or GetServerTime()
+    local startedAt = DelveCompanion.ProgressTracker:GetStartedAt() or GetServerTime()
 
     Logger:Log("[WeeklyStats] Run started: %s", record.delveName)
     self.runningSince = startedAt
@@ -241,7 +242,7 @@ function WeeklyStats:Track()
     end
 
     if tracker:IsCompleted() then
-        self:Complete(tracker.completedAt or GetServerTime())
+        self:Complete(tracker:GetCompletedAt() or GetServerTime())
     end
 
     return true
@@ -313,10 +314,7 @@ end
 --- Resume, start or discard the run depending on where the player is.
 ---@param self WeeklyStats
 function WeeklyStats:CheckLocation()
-    local tracker = DelveCompanion.ProgressTracker
-    tracker:UpdateDelveStatus()
-
-    local isInDelve = tracker.isDelveInProgress
+    local isInDelve = DelveCompanion.ProgressTracker:UpdateDelveStatus()
     if isInDelve and self:Track() then
         self.outsideChecks = 0
     else
@@ -361,7 +359,7 @@ end
 
 ---@param self WeeklyStats
 function WeeklyStats:OnLogout()
-    local completedAt = DelveCompanion.ProgressTracker.completedAt
+    local completedAt = DelveCompanion.ProgressTracker:GetCompletedAt()
     if completedAt and self.runningSince then
         -- Logged out before the completion was announced.
         self:Complete(completedAt)

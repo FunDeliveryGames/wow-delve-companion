@@ -128,11 +128,11 @@ local function PrintDelveState()
     local tracker = DelveCompanion.ProgressTracker
     local scenario = C_ScenarioInfo.GetScenarioInfo()
     local step = C_ScenarioInfo.GetScenarioStepInfo()
-    local delve = tracker.isDelveInProgress and Snapshot:GetDelve() or nil
+    local delve = tracker:IsInDelve() and Snapshot:GetDelve() or nil
     local activeTier = C_DelvesUI.GetActiveDelveTier()
 
     print(string.format("  In Delve: %s | IsDelveComplete: %s | IsDelveInProgress: %s | HasActiveDelve: %s",
-        tostring(tracker.isDelveInProgress), tostring(C_PartyInfo.IsDelveComplete()),
+        tostring(tracker:IsInDelve()), tostring(C_PartyInfo.IsDelveComplete()),
         tostring(C_PartyInfo.IsDelveInProgress()), tostring(C_DelvesUI.HasActiveDelve())))
     print(string.format("  Map: %s | Delve: %s | instanceServerID: %s",
         tostring(C_Map.GetBestMapForUnit("player")), delve and delve.delveName or "nil",
@@ -196,8 +196,7 @@ SLASH_DELVECOMPANION_SHOWDELVES3 = "/delves"
 SlashCmdList["DELVECOMPANION_SHOWDELVES"] = function(msg)
     local command, arg = strsplit(" ", strlower(strtrim(msg or "")), 2)
     if command == HISTORY_COMMAND then
-        local frame = DelveCompanion:GetWeeklyStatsFrame()
-        frame:SetShown(not frame:IsShown())
+        DelveCompanion.WeeklyStats:ToggleWindow()
         return
     elseif command == DEBUG_DATA_COMMAND then
         HandleDataCommand(arg)
@@ -207,5 +206,5 @@ SlashCmdList["DELVECOMPANION_SHOWDELVES"] = function(msg)
         return
     end
 
-    DelveCompanion_CompartmentOnClick(addonName, DelveCompanion.Definitions.ButtonAlias.leftClick)
+    DelveCompanion.Launcher:OpenDelvesInfo()
 end

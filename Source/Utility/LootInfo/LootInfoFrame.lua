@@ -21,8 +21,9 @@ local BASE_WIDTH_THUMB_MIDDLE = 280
 
 --#endregion
 
+--- Created and opened by [LootInfo](lua://LootInfo).
 ---@class (exact) LootInfoFrame : LootInfoFrameXml
----@field frameOverlap number Whether Loot Info frame overlaps with the frame it's opened from. Used to shrink the width of the frame and fit into the screen.
+---@field frameOverlap number How much Loot Info frame overlaps with the frame it's opened from. Used to shrink the width of the frame and fit into the screen.
 DelveCompanion_LootInfoFrameMixin = {}
 
 ---@param self LootInfoFrame

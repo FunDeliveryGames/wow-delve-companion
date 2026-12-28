@@ -42,6 +42,17 @@ local function Start()
         end
     }
 
+    h.teleports = 0
+    env.C_PartyInfo = {
+        DelveTeleportOut = function()
+            h.teleports = h.teleports + 1
+        end
+    }
+    env.hooksecurefunc = function(name, hook)
+        T.Equals(name, "StaticPopup_Show")
+        h.OnPopupShown = hook
+    end
+
     local picker = Region()
     picker.EnterDelveButton = Region()
     env.DelvesDifficultyPickerFrame = picker
@@ -56,12 +67,8 @@ local function Start()
     h:LoadSettings()
     h:LoadTiming("DelveCompanion", h.addonTable)
     h:LoadFile("Source/Modules/GossipExtension/GossipExtension.lua", "DelveCompanion", h.addonTable)
-    addon.ProgressTracker = { isDelveInProgress = false }
-
-    local lootInfoFrame = Region()
-    addon.GetLootInfoFrame = function()
-        return lootInfoFrame
-    end
+    addon.ProgressTracker = { IsInDelve = function() return false end }
+    addon.LootInfo = Region()
 
     local gossip = addon.GossipExtension
     gossip.CreateLootInfoButton = function(self) self.LootInfoButton = Region() end
@@ -209,4 +216,19 @@ Case("an unrelated window doesn't replace a pending one", function()
     h:FireEvent(SHOW_EVENT, MERCHANT)
     h:Advance(0.25)
     T.Equals(h.picker.EnterDelveButton.text, "Enter: 5")
+end)
+
+Case("auto exit leaves the Delve only from its own popup and when enabled", function()
+    local h = Start()
+    local settings = h.addonTable.DelveCompanion.AddonSettings
+
+    h.OnPopupShown("ANY", nil, nil, 424700)
+    T.Equals(h.teleports, 0, "disabled by default")
+
+    settings:Set("delveAutoExitEnabled", true)
+    h.OnPopupShown("ANY", nil, nil, 1)
+    h.OnPopupShown("ANY")
+    T.Equals(h.teleports, 0, "other popups")
+    h.OnPopupShown("ANY", nil, nil, 424700)
+    T.Equals(h.teleports, 1)
 end)

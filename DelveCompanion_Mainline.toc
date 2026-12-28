@@ -68,7 +68,7 @@ Source\Settings\Include.xml
 
 # Modules
 Source\Modules\TooltipExtension\Include.xml
-Source\Modules\ProgressTracker\Include.xml
+Source\Modules\InDelveWidget\Include.xml
 Source\Modules\EJExtension\Include.xml
 Source\Modules\GossipExtension\Include.xml
 Source\Modules\PlayerChoiceExtension\Include.xml

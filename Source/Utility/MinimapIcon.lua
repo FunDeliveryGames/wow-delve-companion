@@ -35,12 +35,12 @@ function DelveCompanionMinimapIcon:Init()
     ---@param _ any
     ---@param buttonName string
     local function OnClick(_, buttonName)
-        DelveCompanion_CompartmentOnClick(addonName, buttonName)
+        DelveCompanion.Launcher:OnClick(buttonName)
     end
 
     ---@param tooltip GameTooltip
     local function OnTooltipShow(tooltip)
-        DelveCompanion_CompartmentSetTooltipContent(tooltip)
+        DelveCompanion.Launcher:SetTooltip(tooltip)
     end
 
     local mapIcon = LibStub("LibDataBroker-1.1"):NewDataObject(LDB_NAME, {

@@ -15,9 +15,6 @@ local Timing = AddonTbl.Timing
 --#region Constants
 
 ---@type string
-local AUTO_EXIT_SAVE_KEY = "delveAutoExitEnabled"
-
----@type string
 local EVENT_FRAME_NAME = "DelveCompanionProgressTrackingFrame"
 ---@type number
 local SCENARIO_DELVE_TYPE = 8
@@ -34,11 +31,10 @@ local EVENT_PROCESSING_DELAY_SEC = 1
 
 ---@type number
 local RESPAWN_SPELL = 433110
-
----@type number
-local EXIT_DELVE_STATIC_POPUP_ID = 424700
 --#endregion
 
+--- Tracks the Delve the player is in. Changes are announced with `Definitions.Events.PROGRESS_TRACKER`.
+--- Fields are private: other components use the methods.
 ---@class (exact) ProgressTracker
 ---@field EventFrame Frame
 ---@field eventTimers table<string, TimingTimer> One per event name, so different events never replace each other.
@@ -132,15 +128,6 @@ function ProgressTracker:Init()
         FrameUtil.RegisterFrameForEvents(self.EventFrame, baseEvents)
         self:CaptureTimes("Init")
     end
-
-    --- Auto exit Delves when the popup is shown.
-    ---@param which string The name of the StaticPopup being shown.
-    ---@param data number ID of the shown StaticPopup.
-    hooksecurefunc("StaticPopup_Show", function(which, text_arg1, text_arg2, data)
-        if data == EXIT_DELVE_STATIC_POPUP_ID and DelveCompanion.AddonSettings:Get(AUTO_EXIT_SAVE_KEY) then
-            C_PartyInfo.DelveTeleportOut()
-        end
-    end)
 end
 
 ---@param self ProgressTracker
@@ -150,11 +137,33 @@ function ProgressTracker:UpdateSeenScenario()
     -- Logger:Log("[ProgressTracker] Scenario: %s", tostring(self.lastSeenScenario))
 end
 
+--- Read the status from the game without waiting for an event.
 ---@param self ProgressTracker
+---@return boolean isInDelve
 function ProgressTracker:UpdateDelveStatus()
     self.isDelveInProgress = IsDelveScenario()
 
     -- Logger:Log("[ProgressTracker] DelveStatus: %s", tostring(self.isDelveInProgress))
+    return self.isDelveInProgress
+end
+
+--- Whether the player is in a Delve or the Labyrinth, as of the last scenario event.
+---@param self ProgressTracker
+---@return boolean
+function ProgressTracker:IsInDelve()
+    return self.isDelveInProgress
+end
+
+---@param self ProgressTracker
+---@return number? # Server time at which the current Delve was first seen. `nil` outside.
+function ProgressTracker:GetStartedAt()
+    return self.startedAt
+end
+
+---@param self ProgressTracker
+---@return number? # Server time at which the current Delve was completed. `nil` until then, and outside.
+function ProgressTracker:GetCompletedAt()
+    return self.completedAt
 end
 
 --- Whether the Delve the player is in is completed, i.e. its Treasure Room is open.

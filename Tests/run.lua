@@ -21,7 +21,8 @@ local SPECS = {
     "spec/WeeklyStats_spec.lua",
     "spec/GossipExtension_spec.lua",
     "spec/TooltipExtension_spec.lua",
-    "spec/Expansions_spec.lua"
+    "spec/Expansions_spec.lua",
+    "spec/Boundaries_spec.lua"
 }
 
 for _, spec in ipairs(SPECS) do

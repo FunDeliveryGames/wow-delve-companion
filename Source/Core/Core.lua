@@ -1,11 +1,5 @@
 local addonName, AddonTbl = ...
 
---#region Constants
-
----@type string Global name, required by `UISpecialFrames`.
-local WEEKLY_STATS_FRAME_NAME = "DelveCompanionWeeklyStatsFrame"
---#endregion
-
 --- Addon master-table containing references to all components.
 ---@class (exact) DelveCompanion
 ---@field Logger Logger
@@ -14,10 +8,12 @@ local WEEKLY_STATS_FRAME_NAME = "DelveCompanionWeeklyStatsFrame"
 ---@field Definitions Definitions
 ---@field Variables Variables
 ---@field DelvesData DelvesData
+---@field ProgressTracker ProgressTracker
 ---@field AddonSettings DelveCompanionSettings
 ---@field EJExtension EJExtension
----@field ProgressTracker ProgressTracker
 ---@field InDelveWidget InDelveWidget
+---@field Launcher Launcher
+---@field LootInfo LootInfo
 ---@field MinimapIcon DelveCompanionMinimapIcon
 ---@field GossipExtension GossipExtension
 ---@field UISkin UISkin
@@ -48,39 +44,6 @@ function DelveCompanion:GetContinentMapIDForMap(mapID)
     end
 
     return nil
-end
-
----@param self DelveCompanion
----@return LootInfoFrame
-function DelveCompanion:GetLootInfoFrame()
-    if not DelveCompanion.Variables.LootInfoFrame then
-        ---@type LootInfoFrame
-        local lootInfoFrame = CreateFrame("Frame",
-            "$parent.LootInfoFrame", UIParent,
-            "DelveCompanionLootInfoFrameTemplate")
-        DelveCompanion.UISkin:Apply("LootInfoFrame", lootInfoFrame)
-
-        DelveCompanion.Variables.LootInfoFrame = lootInfoFrame
-    end
-
-    return DelveCompanion.Variables.LootInfoFrame
-end
-
---- Created on the first call.
----@param self DelveCompanion
----@return WeeklyStatsFrame
-function DelveCompanion:GetWeeklyStatsFrame()
-    if not DelveCompanion.Variables.WeeklyStatsFrame then
-        ---@type WeeklyStatsFrame
-        local weeklyStatsFrame = CreateFrame("Frame",
-            WEEKLY_STATS_FRAME_NAME, UIParent,
-            "DelveCompanionWeeklyStatsFrameTemplate")
-        table.insert(UISpecialFrames, WEEKLY_STATS_FRAME_NAME) -- Closed with Escape.
-
-        DelveCompanion.Variables.WeeklyStatsFrame = weeklyStatsFrame
-    end
-
-    return DelveCompanion.Variables.WeeklyStatsFrame
 end
 
 -- Helper function to get the highest Delve tier available.

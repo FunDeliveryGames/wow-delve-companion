@@ -8,6 +8,9 @@ local Expansions = DelveCompanion.Expansions
 
 --#region Constants
 
+---@type string Global name, required by `UISpecialFrames`.
+local FRAME_NAME = "DelveCompanionWeeklyStatsFrame"
+
 -- TODO: Move the texts to the Lockit.
 ---@type string
 local TITLE_TEXT = "History"
@@ -55,7 +58,7 @@ local function InitRunNode(node)
 end
 
 --- A window with completed Delves of a character: dates, their runs, and details of each run.
---- Created on demand: use [GetWeeklyStatsFrame](lua://DelveCompanion.GetWeeklyStatsFrame).
+--- Created on demand: use [ToggleWindow](lua://WeeklyStats.ToggleWindow).
 ---@class (exact) WeeklyStatsFrame : WeeklyStatsFrameXml
 ---@field selectedCharacter string? Key of the character selected in the dropdown.
 ---@field selectedExpansion number LE_EXPANSION selected in the dropdown. Independent from the one selected in the Encounter Journal.
@@ -197,6 +200,22 @@ function DelveCompanion_WeeklyStatsFrameMixin:OnShow()
         self:Rebuild(true)
         EventRegistry:RegisterCallback(DelveCompanion.Definitions.Events.WEEKLY_STATS.RUN_ADDED, self.OnRunAdded, self)
     end
+end
+
+--- The only instance of the window, created when it's opened for the first time.
+---@type WeeklyStatsFrame?
+local window = nil
+
+--- Open or close the window with completed Delves.
+---@param self WeeklyStats
+function DelveCompanion.WeeklyStats:ToggleWindow()
+    if not window then
+        ---@type WeeklyStatsFrame
+        window = CreateFrame("Frame", FRAME_NAME, UIParent, "DelveCompanionWeeklyStatsFrameTemplate")
+        table.insert(UISpecialFrames, FRAME_NAME) -- Closed with Escape.
+    end
+
+    window:SetShown(not window:IsShown())
 end
 
 --#region XML Annotations
