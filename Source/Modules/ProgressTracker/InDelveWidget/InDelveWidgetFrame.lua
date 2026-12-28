@@ -220,7 +220,6 @@ end
 ---@param self InDelveWidgetFrame
 ---@param isForced boolean
 function DelveCompanion_InDelveWidgetFrameMixin:PrepareWidget(isForced)
-    local expansion = self.previewMode and LE_EXPANSION_LEVEL_CURRENT or self.delveExpansion
     self.Lure:Set(Config.NEMESIS_LURE)
     self.Map:Set(Config.BOUNTY_MAP)
     self.Radar:Set(Config.LOOT_RADAR_ITEM_CODE)

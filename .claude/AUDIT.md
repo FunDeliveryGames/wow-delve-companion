@@ -86,6 +86,9 @@ Direct writes never broadcast `SETTING_CHANGE`. Other problems in the same layer
 **Direction:** a small facade, `Settings:Get(key)` / `Settings:Set(key, value)`, that writes through `Settings.GetSetting(id):SetValue()` so every write notifies listeners. Deep-copy table defaults and namespace the event keys.
 
 ### A3. "Current season" is inferred from `LE_EXPANSION_LEVEL_CURRENT`
+
+> **Status (2026-12-28): addressed.** The season's faction comes from `C_DelvesUI.GetDelvesFactionForSeason()`, the lure, map and affix IDs are plain values, and everything grouped by expansion uses named constants, so the error and the `nil` IDs are gone. Left as it is on purpose: Gilded Stash, the Loot button, the modifiers row and the Lure/Map buttons are still gated on `== LE_EXPANSION_LEVEL_CURRENT`, so they are hidden during a pre-patch. This matches `nemesisInfo.isCurrentSeason`, whose ranges also end at the first build of the next expansion. If seasonal rewards turn out to still work in a pre-patch, compare with `Expansions:GetCurrent()` instead and extend those ranges. The `Season` context is not needed. To check in the next pre-patch: what `GetDelvesFactionForSeason()` returns between seasons, because the addon compartment passes it straight to `EncounterJournal_OpenToJourney`. The findings below describe the code before these changes; line links point to the old code.
+
 There are 16 references to `LE_EXPANSION_LEVEL_CURRENT`, and they treat the client's latest expansion as "the current Delves season". The configs are keyed inconsistently:
 - By that constant: `NEMESIS_LURE`, `BOUNTY_MAPS`, `BOUNTY_ACTIVATED_SPELL` and `AFFIXES.Nemesis` ([Config.lua:99](../Data/Config.lua#L99)).
 - By a named expansion: `DELVE_SEASON_FACTION_IDS` and `DELVES_CONFIG`.
@@ -348,6 +351,7 @@ These are only the changes with a large payoff, either because they remove a who
    - One object, resolved once at login, replaces every use of `LE_EXPANSION_LEVEL_CURRENT` and every table keyed by it.
    - When the client's season has no data, hide the feature and log it instead of throwing.
    - Move seasonal balance data into a file per season (for example `Data/Seasons/Midnight_S2.lua`).
+   - **Closed without the context (2026-12-28).** See the status note in A3.
 9. **Settings facade (A2).** `Get`/`Set` go through the Settings API so every write broadcasts `SETTING_CHANGE`. Deep-copy defaults. No module reads the SavedVariables globals directly.
    - **Done (2026-12-25).** See the status note in A2.
 10. **Explicit view refresh (A4).** The parent calls `Refresh(context)` and passes the data down. `OnShow` only registers and unregisters events. This fixes the stale panels in the Delves encounter window.
